@@ -1,0 +1,3 @@
+# glassine-gpu-dumps: copy each device coredump (a GPU hang's crash state) to
+# /var/log/gpu-dumps before the kernel drops it after five minutes
+ACTION=="add", SUBSYSTEM=="devcoredump", RUN+="/usr/sbin/glassine-gpu-dumps save %k"

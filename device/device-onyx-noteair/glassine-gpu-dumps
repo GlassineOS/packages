@@ -1,0 +1,66 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# glassine-gpu-dumps: keep the kernel's device coredumps (devcoredump) past their
+# five minutes. A GPU hang recovery in msm (and any other driver that uses
+# devcoredump) leaves /sys/class/devcoredump/devcdN/data, which the kernel drops
+# after 5 minutes or at the next boot. udev runs "save devcdN" when one appears;
+# "scan" saves every dump not saved yet (at boot, or by hand).
+#   DIR   /var/log/gpu-dumps (GLASSINE_GPU_DUMPS_DIR), the newest KEEP (20) stay
+#   file  <YYYYmmdd-HHMMSS>-<devcdN>-<driver>.dump
+# A dump larger than MAX_MB (64; a modem's can be larger) is not copied, only logged.
+# The dump stays in sysfs: nothing here writes to it.
+set -u
+PATH=/usr/sbin:/usr/bin:/sbin:/bin; export PATH  # udev runs it with a bare environment
+CD=${GLASSINE_DEVCD:-/sys/class/devcoredump}
+DIR=${GLASSINE_GPU_DUMPS_DIR:-/var/log/gpu-dumps}
+KEEP=${GLASSINE_GPU_DUMPS_KEEP:-20}
+MAX_MB=${GLASSINE_GPU_DUMPS_MAX_MB:-64}
+SEEN=${GLASSINE_GPU_DUMPS_SEEN:-/run/glassine-gpu-dumps.seen}
+
+log() { logger -t glassine-gpu-dumps -p "user.$1" -- "$2" 2>/dev/null || echo "glassine-gpu-dumps: $2" >&2; }
+
+save() {
+	d=$1
+	case $d in devcd[0-9]*) ;; *) log err "not a devcoredump: $d"; return 2 ;; esac
+	src="$CD/$d/data"
+	[ -r "$src" ] || { log warn "$d: no data (gone already?)"; return 1; }
+	# the failing device's driver names the dump (msm_dpu, ath10k_snoc, qcom-q6v5-mss, ...)
+	drv=$(basename "$(readlink "$CD/$d/failing_device/driver" 2>/dev/null)" 2>/dev/null)
+	[ -n "$drv" ] || drv=unknown
+	mkdir -p "$DIR" || return 1
+	# one save per dump and boot (udev and scan may both see it)
+	exec 9>>"$SEEN.lock"
+	flock 9
+	if grep -qx "$d" "$SEEN" 2>/dev/null; then flock -u 9; return 0; fi
+	out="$DIR/$(date +%Y%m%d-%H%M%S)-$d-$drv.dump"
+	# sysfs gives no size: copy with a cap, then check it
+	if ! head -c $((MAX_MB * 1048576 + 1)) "$src" > "$out.part"; then
+		rm -f "$out.part"; flock -u 9; log err "$d ($drv): copy failed"; return 1
+	fi
+	sz=$(wc -c < "$out.part")
+	if [ "$sz" -gt $((MAX_MB * 1048576)) ]; then
+		rm -f "$out.part"; echo "$d" >> "$SEEN"; flock -u 9
+		log warn "$d ($drv): larger than $MAX_MB MiB, not kept"; return 0
+	fi
+	mv "$out.part" "$out" && chmod 0600 "$out"
+	echo "$d" >> "$SEEN"
+	flock -u 9
+	# the newest KEEP stay (names sort by time)
+	n=$(ls -1 "$DIR"/*.dump 2>/dev/null | wc -l)
+	if [ "$n" -gt "$KEEP" ]; then
+		ls -1 "$DIR"/*.dump | sort | head -n $((n - KEEP)) | while read -r f; do rm -f "$f"; done
+	fi
+	log notice "$d ($drv): saved $sz bytes to $out"
+}
+
+case ${1:-} in
+save) [ $# = 2 ] || { echo "usage: $0 save devcdN | scan" >&2; exit 2; }; save "$2" ;;
+scan)
+	rc=0
+	for p in "$CD"/devcd*; do
+		[ -e "$p" ] || continue
+		save "$(basename "$p")" || rc=1
+	done
+	exit $rc ;;
+*) echo "usage: $0 save devcdN | scan" >&2; exit 2 ;;
+esac

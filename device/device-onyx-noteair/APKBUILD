@@ -23,11 +23,13 @@
 # restore on hardware that was off can't resume are detached and attached again
 # (Bluetooth, WiFi once the modem runs, touch, the PMIC's ADC and temperature
 # alarms), and the panel gets one full refresh.
+# glassine-gpu-dumps (+ its udev rule): copies each device coredump (an msm GPU hang's
+# crash state) to /var/log/gpu-dumps before the kernel drops it after five minutes.
 # onyx-noteair-bringup brings up the modem, ADSP, WiFi, Bluetooth and the sound card
 # (with its modprobe.d file and the speaker and microphone routing).
 pkgname=device-onyx-noteair
 pkgver=4
-pkgrel=12
+pkgrel=13
 builddir="$srcdir"
 pkgdesc="Onyx Boox Note Air: system services, device data list, modem, radios and sound"
 url="https://github.com/GlassineOS/packages"
@@ -52,6 +54,8 @@ source="installer-$_installer.tar.gz::https://github.com/GlassineOS/installer/ar
 	glassine-clock.initd
 	glassine-clock.nm-dispatcher
 	glassine-ddr
+	glassine-gpu-dumps
+	glassine-gpu-dumps.rules
 	glassine-powerd.c
 	glassine-powerd.initd
 	glassine-session.confd
@@ -110,7 +114,7 @@ build() {
 
 check() {
 	local f t rc
-	for f in glassine-clock glassine-clock.initd glassine-clock.nm-dispatcher glassine-ddr \
+	for f in glassine-clock glassine-clock.initd glassine-clock.nm-dispatcher glassine-ddr glassine-gpu-dumps \
 		glassine-powerd.initd glassine-session.confd \
 		glassine-splash.initd onyx-noteair-bringup onyx-noteair-bringup.initd \
 		onyx-noteair-tune.initd waveform.health \
@@ -159,7 +163,31 @@ check() {
 	# the migrate list: absolute paths only (glassine-deploy drops the others)
 	! grep -v -e '^#' -e '^$' "$srcdir"/migrate.list | grep -qv '^/' || { echo "migrate.list: not an absolute path"; return 1; }
 	_check_health "$t/health" || return 1
-	_check_bringup "$t/bringup"
+	_check_bringup "$t/bringup" || return 1
+	_check_gpu_dumps "$t/gd"
+}
+
+# glassine-gpu-dumps against a stand-in devcoredump class: named by the driver, saved
+# once, the newest KEEP stay, a dump over the cap is not kept
+_check_gpu_dumps() {
+	local t="$1" i n
+	mkdir -p "$t/cd/devcd1" "$t/drv/msm_dpu" "$t/gpu"
+	ln -s ../drv/msm_dpu "$t/gpu/driver"; ln -s ../../gpu "$t/cd/devcd1/failing_device"
+	echo one > "$t/cd/devcd1/data"
+	gd() {
+		GLASSINE_DEVCD="$t/cd" GLASSINE_GPU_DUMPS_DIR="$t/out" GLASSINE_GPU_DUMPS_SEEN="$t/seen" \
+		GLASSINE_GPU_DUMPS_KEEP=2 GLASSINE_GPU_DUMPS_MAX_MB=1 sh "$srcdir/glassine-gpu-dumps" "$@" 2>/dev/null
+	}
+	gd save devcd1 && gd scan || { echo "gpu-dumps: save failed"; return 1; }
+	n=$(ls "$t/out" | wc -l)
+	[ "$n" = 1 ] && ls "$t/out" | grep -q -- '-devcd1-msm_dpu\.dump$' || { echo "gpu-dumps: not one msm_dpu dump: $(ls "$t/out")"; return 1; }
+	for i in 2 3 4; do mkdir "$t/cd/devcd$i"; echo "x$i" > "$t/cd/devcd$i/data"; done
+	gd scan || { echo "gpu-dumps: scan failed"; return 1; }
+	[ "$(ls "$t/out" | wc -l)" = 2 ] || { echo "gpu-dumps: keeps $(ls "$t/out" | wc -l), not 2"; return 1; }
+	mkdir "$t/cd/devcd5"; head -c 1048577 /dev/zero > "$t/cd/devcd5/data"
+	gd save devcd5 || { echo "gpu-dumps: a large dump is an error"; return 1; }
+	! ls "$t/out" | grep -q devcd5 || { echo "gpu-dumps: kept a dump over the cap"; return 1; }
+	! gd save foo || { echo "gpu-dumps: a bad name passes"; return 1; }
 }
 
 # deploy.conf: the facts once each, from the description only, every key once, and it
@@ -545,6 +573,8 @@ _check_bringup() {
 package() {
 	install -Dm755 "$srcdir"/glassine-clock "$pkgdir"/usr/sbin/glassine-clock
 	install -Dm755 "$srcdir"/glassine-ddr "$pkgdir"/usr/sbin/glassine-ddr
+	install -Dm755 "$srcdir"/glassine-gpu-dumps "$pkgdir"/usr/sbin/glassine-gpu-dumps
+	install -Dm644 "$srcdir"/glassine-gpu-dumps.rules "$pkgdir"/usr/lib/udev/rules.d/90-glassine-gpu-dumps.rules
 	install -Dm755 "$srcdir"/glassine-powerd "$pkgdir"/usr/sbin/glassine-powerd
 	install -Dm755 "$srcdir"/glassine-powerd.initd "$pkgdir"/etc/init.d/glassine-powerd
 	install -Dm644 "$_inst"/devices/onyx-noteair.toml "$pkgdir"/usr/share/glassine/device.toml
@@ -583,6 +613,8 @@ a7f981b0c35bacfd4a06c67b272c5d75dcc6efb9ff9eabcd344f39bd3e39e82ff5ae9c1dd716f3b5
 0ced78962b82861f687eca9f68411b79e7c9994579a669c11ca4814b109c0243d805a0510a5402efee82beda5556dca8a53bff7f9fcf2e7eb16c1f2619c2eaf2  glassine-clock.initd
 35fabd4c4f1f6d5bd28fd1a0b0502e8dc969502ecddfdbd792338ed812ef867f5b893ab7c3bc5d3d63bbffcc0d1b570f8f2b19ff3c9142fe12e2f244b649ab34  glassine-clock.nm-dispatcher
 5946fc2ce4e8311e5be331a9c9bd305942340436bb4c7864e101365f633342f0b56c7a26a0e6453cfeff46dfb3a0c99db0a0f6c40f541e1562a1ed44338ce3d5  glassine-ddr
+2f1c5c92ae78cb30c6580d68227199abc2493894405acb5777f2950ad184b00354bb3d0215a3dc806bfc95f95af35f88c80b3dfe1e912cd0b05088d11e9d53d0  glassine-gpu-dumps
+23d4261d656e5154f84f50a87a07690060842eb160fec9a09b33f39c21933f2e2caf98a696cee88fd42c515dd4773b988cb7057291d395e308306c417889fe66  glassine-gpu-dumps.rules
 7a71b0ddceec2194a21033a3ff06b81938680423d7c0c26978d0662735232a27ff02e5208442eed817b83a2a5dd4fc1ea251554d25dcace15f16ca80943a3ef8  glassine-powerd.c
 ebad1a3c0674d587a22c037b89d4cb2ce6d717ac96158cc84dd4c92e1076168ae3b7c05d9b1a8b316f6b524322602ce8f0dc33b5daaa94e710cf33ff4eb7765a  glassine-powerd.initd
 1f3f012fcfebda0093884eb3e7e6ecef835268f3b5a7646bf4690aa8970cefd4b7641fa64d36e86664ec31c098823acd22ed3ae6a453c0dce4ca0f08a66395af  glassine-session.confd

@@ -168,7 +168,7 @@ check() {
 }
 
 # glassine-gpu-dumps against a stand-in devcoredump class: named by the driver, saved
-# once, the newest KEEP stay, a dump over the cap is not kept
+# once and released, the newest KEEP stay, a dump over the cap is not kept
 _check_gpu_dumps() {
 	local t="$1" i n
 	mkdir -p "$t/cd/devcd1" "$t/drv/msm_dpu" "$t/gpu"
@@ -179,6 +179,7 @@ _check_gpu_dumps() {
 		GLASSINE_GPU_DUMPS_KEEP=2 GLASSINE_GPU_DUMPS_MAX_MB=1 sh "$srcdir/glassine-gpu-dumps" "$@" 2>/dev/null
 	}
 	gd save devcd1 && gd scan || { echo "gpu-dumps: save failed"; return 1; }
+	[ "$(cat "$t/cd/devcd1/data")" = 1 ] || { echo "gpu-dumps: the saved dump was not released"; return 1; }
 	n=$(ls "$t/out" | wc -l)
 	[ "$n" = 1 ] && ls "$t/out" | grep -q -- '-devcd1-msm_dpu\.dump$' || { echo "gpu-dumps: not one msm_dpu dump: $(ls "$t/out")"; return 1; }
 	for i in 2 3 4; do mkdir "$t/cd/devcd$i"; echo "x$i" > "$t/cd/devcd$i/data"; done
@@ -613,7 +614,7 @@ a7f981b0c35bacfd4a06c67b272c5d75dcc6efb9ff9eabcd344f39bd3e39e82ff5ae9c1dd716f3b5
 0ced78962b82861f687eca9f68411b79e7c9994579a669c11ca4814b109c0243d805a0510a5402efee82beda5556dca8a53bff7f9fcf2e7eb16c1f2619c2eaf2  glassine-clock.initd
 35fabd4c4f1f6d5bd28fd1a0b0502e8dc969502ecddfdbd792338ed812ef867f5b893ab7c3bc5d3d63bbffcc0d1b570f8f2b19ff3c9142fe12e2f244b649ab34  glassine-clock.nm-dispatcher
 5946fc2ce4e8311e5be331a9c9bd305942340436bb4c7864e101365f633342f0b56c7a26a0e6453cfeff46dfb3a0c99db0a0f6c40f541e1562a1ed44338ce3d5  glassine-ddr
-2f1c5c92ae78cb30c6580d68227199abc2493894405acb5777f2950ad184b00354bb3d0215a3dc806bfc95f95af35f88c80b3dfe1e912cd0b05088d11e9d53d0  glassine-gpu-dumps
+e3133d1f11a6518b46d502337335b21847235922fa20e39de1907ab3ad9fe6b2cb3613c808403079404ba10eaa2e86e09f8faebb3f9c954eaf72fb45633158c3  glassine-gpu-dumps
 23d4261d656e5154f84f50a87a07690060842eb160fec9a09b33f39c21933f2e2caf98a696cee88fd42c515dd4773b988cb7057291d395e308306c417889fe66  glassine-gpu-dumps.rules
 7a71b0ddceec2194a21033a3ff06b81938680423d7c0c26978d0662735232a27ff02e5208442eed817b83a2a5dd4fc1ea251554d25dcace15f16ca80943a3ef8  glassine-powerd.c
 ebad1a3c0674d587a22c037b89d4cb2ce6d717ac96158cc84dd4c92e1076168ae3b7c05d9b1a8b316f6b524322602ce8f0dc33b5daaa94e710cf33ff4eb7765a  glassine-powerd.initd

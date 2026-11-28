@@ -8,7 +8,9 @@
 #   DIR   /var/log/gpu-dumps (GLASSINE_GPU_DUMPS_DIR), the newest KEEP (20) stay
 #   file  <YYYYmmdd-HHMMSS>-<devcdN>-<driver>.dump
 # A dump larger than MAX_MB (64; a modem's can be larger) is not copied, only logged.
-# The dump stays in sysfs: nothing here writes to it.
+# After a verified copy the dump is released (a write to its data file): while one
+# exists for a device, devcoredump drops that device's next dump, and msm keeps no
+# new crash state either. GLASSINE_GPU_DUMPS_RELEASE=0 leaves it in sysfs.
 set -u
 PATH=/usr/sbin:/usr/bin:/sbin:/bin; export PATH  # udev runs it with a bare environment
 CD=${GLASSINE_DEVCD:-/sys/class/devcoredump}
@@ -16,6 +18,7 @@ DIR=${GLASSINE_GPU_DUMPS_DIR:-/var/log/gpu-dumps}
 KEEP=${GLASSINE_GPU_DUMPS_KEEP:-20}
 MAX_MB=${GLASSINE_GPU_DUMPS_MAX_MB:-64}
 SEEN=${GLASSINE_GPU_DUMPS_SEEN:-/run/glassine-gpu-dumps.seen}
+RELEASE=${GLASSINE_GPU_DUMPS_RELEASE:-1}
 
 log() { logger -t glassine-gpu-dumps -p "user.$1" -- "$2" 2>/dev/null || echo "glassine-gpu-dumps: $2" >&2; }
 
@@ -42,15 +45,19 @@ save() {
 		rm -f "$out.part"; echo "$d" >> "$SEEN"; flock -u 9
 		log warn "$d ($drv): larger than $MAX_MB MiB, not kept"; return 0
 	fi
-	mv "$out.part" "$out" && chmod 0600 "$out"
+	mv "$out.part" "$out" && chmod 0600 "$out" || { flock -u 9; log err "$d ($drv): keeping $out failed"; return 1; }
 	echo "$d" >> "$SEEN"
 	flock -u 9
+	rel=""
+	if [ "$RELEASE" = 1 ] && [ "$sz" -gt 0 ] && [ "$(wc -c < "$out")" = "$sz" ]; then
+		echo 1 > "$src" 2>/dev/null && rel=", released"
+	fi
 	# the newest KEEP stay (names sort by time)
 	n=$(ls -1 "$DIR"/*.dump 2>/dev/null | wc -l)
 	if [ "$n" -gt "$KEEP" ]; then
 		ls -1 "$DIR"/*.dump | sort | head -n $((n - KEEP)) | while read -r f; do rm -f "$f"; done
 	fi
-	log notice "$d ($drv): saved $sz bytes to $out"
+	log notice "$d ($drv): saved $sz bytes to $out$rel"
 }
 
 case ${1:-} in

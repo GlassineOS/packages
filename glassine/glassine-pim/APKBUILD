@@ -9,8 +9,8 @@
 pkgname=glassine-pim
 pkgver=0_git20261128
 # GlassineOS/pim main
-_commit=66d4269f1fa9d988e3c31e0bd35171466b6eab9d
-pkgrel=2
+_commit=2398d48ce482fdeb149046d90e6c00b63615cd80
+pkgrel=3
 pkgdesc="GlassineOS calendar and contacts store, account service and sync"
 url="https://github.com/GlassineOS/pim"
 arch="noarch"
@@ -37,5 +37,5 @@ package() {
 	make DESTDIR="$pkgdir" PREFIX=/usr install
 }
 sha512sums="
-21fa75e842f59c1471edcf795b5fbeb37b2bd39c7262ace9e8eb08c9fcf95c058216dd1e1b30d64c00934dbcd21871ed8be36cca33243fab4a24de3ad6af7969  pim-66d4269f1fa9d988e3c31e0bd35171466b6eab9d.tar.gz
+f4b7aac522ab0d881cb743f18d0b3e917088bad3432463e3cbb281e41badbc761669577c4bc840a5d09fbd7fa69a522657dc853bc7544b9217d5244f77fb3b0b  pim-2398d48ce482fdeb149046d90e6c00b63615cd80.tar.gz
 "

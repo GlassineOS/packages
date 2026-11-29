@@ -2,19 +2,22 @@
 # The planner, from GlassineOS/planner: day, week and month pages written with the pen,
 # drawn with GlassineOS/ui. Every field is a writing region of the handwriting service,
 # which reads what is written; without it the planner says so and doesn't start.
-# Installs the program and its desktop entry (the launcher's "Planner").
+# Installs the program, its desktop entry (the launcher's "Planner") and the handwriting fonts
+# it shows outside entries in (Patrick Hand, Itim; SIL OFL 1.1). With the pim account service
+# on the session bus its entries are the person's store's (over gio); else its own file.
 pkgname=glassine-planner
 pkgver=0_git20261121
 # GlassineOS/planner main
-_commit=27615b111155ad75d6cc7463055296ff1c569742
-pkgrel=18
+_commit=92b1e87416f984efa38916d55676b27aa0368653
+pkgrel=19
 pkgdesc="GlassineOS planner: days, weeks and months written with the pen"
 url="https://github.com/GlassineOS/planner"
 arch="all"
 license="GPL-2.0-or-later"
 # the region display (Set in Autograph) needs the client library and service of r16;
-# wrapped lines are spaced by ui_text_wrap of glassine-ui 1.5.1
-depends="glassine-handwriting-service>=0_git20261119-r16 glassine-handwriting-libs>=0_git20261119-r16 glassine-ui>=1.5.1"
+# wrapped lines are spaced by ui_text_wrap of glassine-ui 1.5.1; outside entries' times name
+# their zones (tzdata); the store client is gio's (glib)
+depends="glassine-handwriting-service>=0_git20261119-r16 glassine-handwriting-libs>=0_git20261119-r16 glassine-ui>=1.5.1 glib tzdata"
 makedepends="
 	cairo-dev
 	glassine-handwriting-dev>=0_git20261119-r16
@@ -31,6 +34,7 @@ makedepends="
 checkdepends="
 	font-dejavu
 	font-eb-garamond
+	tzdata
 	"
 source="planner-$_commit.tar.gz::$url/archive/$_commit.tar.gz"
 builddir="$srcdir/planner-$_commit"
@@ -47,5 +51,5 @@ package() {
 	make UI_SYSTEM=1 DESTDIR="$pkgdir" PREFIX=/usr install
 }
 sha512sums="
-89444ffbce2eb82dbd75955d2f8d31951adbe12f0d9010e5214986ead08f001a0521d88fc4892cf4406687acc9a881798c237148f1c1f330f43336a380bc31f9  planner-27615b111155ad75d6cc7463055296ff1c569742.tar.gz
+19d4579c7b5be0b328a20cd444a89f5b7a2d2e43623cb45099d456e8a6be177437d014ac57d12c73e67bc6499985715965d52a46ef60cfebe8e77e0df0e7c873  planner-92b1e87416f984efa38916d55676b27aa0368653.tar.gz
 "

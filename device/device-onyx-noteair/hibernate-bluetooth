@@ -2,8 +2,16 @@
 # Hibernation hook (glassine-hibernate, pre/post): the Bluetooth UART (serdev,
 # hci_uart_qca) stays open while its driver is bound, and a restore after the
 # machine was off resumes the open port on cold hardware and hangs the bus.
-# Detach the driver before the hibernation and attach it again after.
-DEV=serial0-0 DRV=/sys/bus/serial/drivers/hci_uart_qca MARK=/run/glassine-hibernate-bt
+# Detach the driver before the hibernation and attach it again after. That makes a
+# new controller without its public address (unconfigured, bluetoothd doesn't see
+# it), so the bring-up sets the stored one again, in the background: the chip's setup
+# takes over a second and must not hold up the resume.
+SYS=${GLASSINE_HIBERNATE_SYS:-/sys}
+DEV=serial0-0 DRV=$SYS/bus/serial/drivers/hci_uart_qca
+MARK=${GLASSINE_HIBERNATE_RUN:-/run}/glassine-hibernate-bt
+BRINGUP=${GLASSINE_HIBERNATE_BRINGUP:-/usr/sbin/onyx-noteair-bringup}
+LOG=${GLASSINE_HIBERNATE_LOG:-/var/log/onyx-noteair-bringup.log}
+MAX=${GLASSINE_HIBERNATE_BT_MAX:-120}   # seconds for the address, at most
 case $1 in
 pre)
     [ -e "$DRV/$DEV" ] || exit 0
@@ -11,6 +19,13 @@ pre)
 post)
     [ -e "$MARK" ] || exit 0
     rm -f "$MARK"
-    [ -e "$DRV/$DEV" ] || echo "$DEV" > "$DRV/bind" ;;
+    [ -e "$DRV/$DEV" ] && exit 0
+    echo "$DEV" > "$DRV/bind" || exit 1
+    (
+        echo "hibernate-bluetooth: attached again, setting the address"
+        timeout "$MAX" "$BRINGUP" bt-address \
+            || echo "hibernate-bluetooth: the address was not set (failed, or not within $MAX s)"
+    ) </dev/null >>"$LOG" 2>&1 &
+    ;;
 esac
 exit 0

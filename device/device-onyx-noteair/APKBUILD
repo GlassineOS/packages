@@ -21,7 +21,7 @@
 # hibernate-*: glassine-hibernate's hooks for this board (/etc/glassine/hibernate.d,
 # run in name order before the hibernation, in reverse after it): drivers that a
 # restore on hardware that was off can't resume are detached and attached again
-# (Bluetooth, WiFi once the modem runs, touch, the PMIC's ADC and temperature
+# (Bluetooth with its address, WiFi once the modem runs, touch, the PMIC's ADC and temperature
 # alarms), and the panel gets one full refresh.
 # glassine-gpu-dumps (+ its udev rule): copies each device coredump (an msm GPU hang's
 # crash state) to /var/log/gpu-dumps before the kernel drops it after five minutes.
@@ -29,7 +29,7 @@
 # (with its modprobe.d file and the speaker and microphone routing).
 pkgname=device-onyx-noteair
 pkgver=4
-pkgrel=13
+pkgrel=14
 builddir="$srcdir"
 pkgdesc="Onyx Boox Note Air: system services, device data list, modem, radios and sound"
 url="https://github.com/GlassineOS/packages"
@@ -411,7 +411,7 @@ _check_bringup() {
 		S
 		printf '#!/bin/sh\necho "amixer $*" >> "$B/calls"\n[ ! -e "$B/amixer_fails" ]\n' > "$bin/amixer"
 		printf '#!/bin/sh\necho "rmmod $*" >> "$B/calls"\n' > "$bin/rmmod"
-		printf '#!/bin/sh\ncat > /dev/null; echo "btmgmt $*" >> "$B/calls"\n[ -e "$B/btmgmt_rejects" ] && [ "$3" = public-addr ] && [ ! -e "$B/bt_off" ] && { echo "Set Public Address for hci0 failed: Rejected"; exit 0; }\ncase "$3 $4" in "power off") : > "$B/bt_off" ;; "power on") rm -f "$B/bt_off" ;; *public-addr*) echo "hci0 Set Public Address complete" ;; esac\n' > "$bin/btmgmt"
+		printf '#!/bin/sh\ncat > /dev/null; echo "btmgmt $*" >> "$B/calls"\n[ -e "$B/btmgmt_rejects" ] && [ "$3" = public-addr ] && [ ! -e "$B/bt_off" ] && { echo "Set Public Address for hci0 failed: Rejected"; exit 0; }\ncase "$3 $4" in "power off") : > "$B/bt_off" ;; "power on") rm -f "$B/bt_off" ;; *public-addr*) [ -s "$B/bt_notready" ] && { n=$(cat "$B/bt_notready"); [ "$n" -gt 0 ] && { echo $((n - 1)) > "$B/bt_notready"; echo "Set Public Address for hci0 failed: status 0x11 (Invalid Index)"; exit 0; }; }; echo "$4" > "$B/bt_addr"; echo "hci0 Set Public Address complete" ;; "info ") [ -s "$B/bt_addr" ] && printf "hci0:\\tPrimary controller\\n\\taddr %%s version 9\\n" "$(tr a-f A-F < "$B/bt_addr")" ;; esac\n' > "$bin/btmgmt"
 		printf '#!/bin/sh\ncat "$B/dmesg"\n' > "$bin/dmesg"
 		printf '#!/bin/sh\n[ -s "$B/wp.pid" ] && cat "$B/wp.pid"\n' > "$bin/pgrep"
 		printf '#!/bin/sh\nwhile [ $# -gt 0 ] && [ "$1" != -c ]; do shift; done\nexec sh -c "$2"\n' > "$bin/su"
@@ -493,6 +493,7 @@ _check_bringup() {
 	bu up || { echo "bringup: up with a rejected address"; cat "$B/log"; return 1; }
 	grep -q "^btmgmt --index 0 power off$" "$B/calls" && grep -q "Bluetooth address $a" "$B/log" \
 		&& [ "$(cat "$B/bt-address")" = "$a" ] || { echo "bringup: the address after Rejected"; cat "$B/calls"; return 1; }
+	_check_bt_again || return 1
 	# a failed step is logged and the next ones still run
 	_bt_tree; echo ath10k_snoc > "$B/fail_modules"; : > "$B/log"
 	rc=0; bu up || rc=$?
@@ -571,6 +572,70 @@ _check_bringup() {
 	return 0
 }
 
+# the Bluetooth address after the driver was bound again: bringup's bt-address, and
+# hibernate-bluetooth with a stand-in serial driver and the real bringup (in _check_bringup's tree)
+_check_bt_again() {
+	local a="c2$(printf ":%s" 11 22 33 44 55)" rc i D
+	_bt_calls() { grep -c "^btmgmt --index 0 $1" "$B/calls"; }
+	_bt_wait() { i=0; until grep -q "$1" "$B/log" || [ $i -ge 50 ]; do /bin/sleep 0.1; i=$((i + 1)); done; grep -q "$1" "$B/log"; }
+	# nothing stored: not made here, the controller untouched
+	_bt_tree; mkdir -p "$B/sys/class/bluetooth/hci0"; : > "$B/log"; rc=0; bu bt-address || rc=$?
+	[ $rc = 1 ] && [ ! -e "$B/bt-address" ] && [ "$(_bt_calls '')" = 0 ] || { echo "bt-address: without a stored address (rc $rc)"; return 1; }
+	# the management index not ready at first: tried again; only the address is set
+	echo "$a" > "$B/bt-address"; cp "$B/bt-address" "$B/bt-address.orig"; echo 3 > "$B/bt_notready"
+	bu bt-address && [ "$(_bt_calls "public-addr $a$")" = 4 ] && [ "$(_bt_calls '')" = 4 ] \
+		&& [ "$(grep -vc '^btmgmt' "$B/calls")" = 0 ] || { echo "bt-address: the retry"; cat "$B/calls"; return 1; }
+	# again on a powered controller that has the address: not powered off
+	: > "$B/btmgmt_rejects"; : > "$B/calls"
+	bu bt-address && [ "$(_bt_calls power)" = 0 ] || { echo "bt-address: twice powers the controller off"; cat "$B/calls"; return 1; }
+	# another address on it: set while off
+	echo "c3${a#c2}" > "$B/bt_addr"; : > "$B/calls"
+	bu bt-address && [ "$(_bt_calls 'power off')" = 1 ] && [ "$(_bt_calls 'power on')" = 1 ] && [ "$(cat "$B/bt_addr")" = "$a" ] \
+		|| { echo "bt-address: a wrong address on a powered controller"; cat "$B/calls"; return 1; }
+	rm -f "$B/btmgmt_rejects"
+	# no hci0: bounded
+	rmdir "$B/sys/class/bluetooth/hci0"; : > "$B/calls"; rc=0; bu bt-address || rc=$?
+	[ $rc = 1 ] && [ "$(_bt_calls '')" = 0 ] || { echo "bt-address: without hci0 (rc $rc)"; return 1; }
+	cmp -s "$B/bt-address" "$B/bt-address.orig" || { echo "bt-address: the stored address changed"; return 1; }
+
+	# the hook: the stand-in bringup waits for the gate, then runs the real one
+	D=$B/sys/bus/serial/drivers/hci_uart_qca; mkdir -p "$D" "$B/sys/class/bluetooth/hci0"; : > "$D/bind"; : > "$D/unbind"
+	printf '#!/bin/sh\necho "bringup $*" >> "$B/calls"\nwhile [ ! -e "$B/gate" ]; do /bin/sleep 0.1; done\nexec sh "%s" "$@"\n' "$srcdir/onyx-noteair-bringup" > "$bin/bringup"
+	chmod +x "$bin/bringup"
+	hk() {
+		B="$B" PATH="$bin:$PATH" GLASSINE_BRINGUP_SYS="$B/sys" GLASSINE_BRINGUP_BTADDR="$B/bt-address" \
+			GLASSINE_BRINGUP_RUN="$B/run" GLASSINE_HIBERNATE_SYS="$B/sys" GLASSINE_HIBERNATE_RUN="$B/run" \
+			GLASSINE_HIBERNATE_BRINGUP="$bin/bringup" GLASSINE_HIBERNATE_LOG="$B/log" \
+			sh "$srcdir/hibernate-bluetooth" "$@"
+	}
+	: > "$B/calls"; : > "$B/log"
+	# post without a pre, and a pre with the driver not bound: nothing
+	hk post resumed; hk pre; hk post failed
+	/bin/sleep 0.3
+	[ ! -s "$D/bind" ] && [ ! -s "$D/unbind" ] && [ ! -s "$B/calls" ] || { echo "hook: acts without a rebind"; cat "$B/calls"; return 1; }
+	# a bind that fails: reported to glassine-hibernate, no address
+	: > "$D/serial0-0"; hk pre; [ "$(cat "$D/unbind")" = serial0-0 ] || { echo "hook: no unbind"; return 1; }
+	rm "$D/serial0-0" "$D/bind"; mkdir "$D/bind"; rc=0; hk post resumed 2>/dev/null || rc=$?; /bin/sleep 0.3
+	[ $rc = 1 ] && [ ! -s "$B/calls" ] || { echo "hook: sets the address after a failed bind"; return 1; }
+	# a real rebind
+	: > "$D/serial0-0"; : > "$B/log"; hk pre; rm "$D/serial0-0"; rmdir "$D/bind"; : > "$D/bind"
+	hk post resumed
+	[ "$(cat "$D/bind")" = serial0-0 ] || { echo "hook: no bind"; return 1; }
+	: > "$D/serial0-0"
+	# it returned while the bringup waits for the gate: the resume isn't held up
+	[ "$(_bt_calls '')" = 0 ] || { echo "hook: waited for the address"; return 1; }
+	: > "$B/gate"
+	_bt_wait "Bluetooth address $a" && [ "$(grep -c '^bringup bt-address$' "$B/calls")" = 1 ] || { echo "hook: the address not set or not logged"; cat "$B/calls" "$B/log"; return 1; }
+	# post again: no second run
+	hk post resumed; /bin/sleep 0.3
+	[ "$(grep -c '^bringup' "$B/calls")" = 1 ] || { echo "hook: a second post ran again"; return 1; }
+	# a bringup that hangs: ended and logged
+	rm "$B/gate"; hk pre; rm "$D/serial0-0"
+	GLASSINE_HIBERNATE_BT_MAX=1 hk post resumed
+	_bt_wait "the address was not set" || { echo "hook: a hanging bringup not ended"; cat "$B/log"; return 1; }
+	cmp -s "$B/bt-address" "$B/bt-address.orig" || { echo "hook: the stored address changed"; return 1; }
+}
+
 package() {
 	install -Dm755 "$srcdir"/glassine-clock "$pkgdir"/usr/sbin/glassine-clock
 	install -Dm755 "$srcdir"/glassine-ddr "$pkgdir"/usr/sbin/glassine-ddr
@@ -620,7 +685,7 @@ e3133d1f11a6518b46d502337335b21847235922fa20e39de1907ab3ad9fe6b2cb3613c808403079
 ebad1a3c0674d587a22c037b89d4cb2ce6d717ac96158cc84dd4c92e1076168ae3b7c05d9b1a8b316f6b524322602ce8f0dc33b5daaa94e710cf33ff4eb7765a  glassine-powerd.initd
 1f3f012fcfebda0093884eb3e7e6ecef835268f3b5a7646bf4690aa8970cefd4b7641fa64d36e86664ec31c098823acd22ed3ae6a453c0dce4ca0f08a66395af  glassine-session.confd
 68ad80fc103c1009204165dcc8483ed764a20e9247992ae928c0ff0a10925c6dce88370b1d29863aae464ba72989db2197cf034343ccd02d47c1625b2ac28f0e  glassine-splash.initd
-de58e90acf2ab20e465f482f65938a652b4db54fba41a64c375ed527cec5fb832961b1eee907267a7de9fb6be430c6c5c1d6daf422be9a978bcf6b064c1c34e5  hibernate-bluetooth
+77b6d6a9f7cd1600cb0b1d19b8baeae54e75211b6cfd8f78268dc027c2d7f5d006e75e67ba0444438439120ad7fcb5fcfe076a63e5311ce192b92acc210a6563  hibernate-bluetooth
 02dab5d7abfd802e4f318b4fe197f7da9c5809d28a40cfc7d913a3b668da4633fd3893cc8875ea54edbcf672682d2dccf6500efc93070186068d79f8be279608  hibernate-pmic
 d5e2d50166edd399341a1f0addf9875a6e50a41de4a69872b0abb29150dd0f6d5df9cfd374c15639d766ea28c115818f0df3be4050725ae8e8015b1cb8f03b16  hibernate-refresh
 bf47e5e604cc505151e63aaace578e46853496d00293c587a01466c0457e84611de0c18d8aad1f322502ebe1263a1ec47f5a52758b0aa0164f43a45d327dd4e0  hibernate-touch
@@ -628,7 +693,7 @@ b4f3600c035d0159dfbc56f076b0f8e940fe69eef7d1dae0b6e606396533fc210ac671df88af22ea
 493d2c66d4ceda682239b7396ab487a9d7f1eb4f44408659c5d3970540576644deca1ca75935121c9dd3de507e78dc5a4959db2f1aafc25c6374488d7b11d284  hwclock.confd-shutdown
 270fdb37c3d50e4dc43810d9a04281acf986af67792a65fb015094101c409da390f2eb71e882392bb377aad04106d60fecbed85bd98efa91705f3b1d52d0e9e1  migrate.list
 c3271bae55269785c03e7ed9c56359b9faf841efb75ef94bb68f3a01f083ee8bce1c3373e86a708818c5679961babb6267fa2d764a01ed300d6da03dbdd2981f  networkmanager-wlan.conf
-cb9e9df7fc8216aa7ef93d38d54102fb08b5db6d5dfe1ed69d1c8746cb75e9081167f0cc13c172cf7e56cd952d594d1843e2f7c862a3ef0ac10d81f4034d4d8f  onyx-noteair-bringup
+75068c78cab8ca1b8cd2da7f79cd7220671a86ab8faecabb77cdedd65da8fc7fbe0ed910864199ce0e3401df897a48b1ad95ba1940be274f417a614f6b3baf39  onyx-noteair-bringup
 4f1c77e26f7de40cf0fc665610ad8c70f042ff2930fec2ed80edd477757e6734f768816c53d8eebf2c909aa38308f06f795171765fe03dbcade074fa8d3572b1  onyx-noteair-bringup.initd
 03b41e8e1e1094c8e65fa797893ba840cd51e879833781e55cb405a2c7c90e7a97e74955ae547695e13a10ea03543abc222f0bac16e8025c8f9bac4287e96d9f  onyx-noteair-bringup.modprobe
 c82a04ed6cf8391dbbdd81c0fc5c1b3a3aec1cb87f68d4afbcf70c03f1098d29115273e3f2f409be0d3282fb6ddaeedc0918859e0fa1a20bce88e721af8daca2  onyx-noteair-tune.initd

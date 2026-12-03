@@ -1,0 +1,72 @@
+# Maintainer: Moritz Meißelbach <moritz@glassine.org>
+# Judge models of glassine-predict's rerank request (GlassineOS/shell docs/predictor.md,
+# "Judge models"): a subword trigram per language built from the Tatoeba sentences pinned in
+# the shell's tools/judge-model/LANG.sources, one subpackage per language. The builder comes
+# from the same shell commit; the same sources give the same bytes. The models are CC BY 2.0 FR
+# (Tatoeba); each ships its licence, credit and the contributors' names in /usr/share/licenses.
+pkgname=glassine-predict-judge
+pkgver=0_git20261203
+# GlassineOS/shell main
+_commit=44d067648a6c9e908aa159d1e59253cce1d47dfd
+pkgrel=0
+pkgdesc="Handwriting reranking models of the GlassineOS on-screen keyboard"
+url="https://github.com/GlassineOS/shell"
+arch="noarch"
+license="CC-BY-2.0-FR"
+makedepends="python3"
+# the main package pulls in English, the language of the images' default keyboard
+depends="$pkgname-en"
+options="!check" # the predictor's tests run in the shell repository
+_langs="en de"
+subpackages="$pkgname-en:_en $pkgname-de:_de"
+source="shell-$_commit.tar.gz::https://github.com/GlassineOS/shell/archive/$_commit.tar.gz
+	eng_sentences_detailed.tsv.bz2::https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences_detailed.tsv.bz2
+	deu_sentences_detailed.tsv.bz2::https://downloads.tatoeba.org/exports/per_language/deu/deu_sentences_detailed.tsv.bz2
+	"
+builddir="$srcdir/shell-$_commit"
+
+build() {
+	local t=tools/judge-model lang kind what file sum url args opts corpora
+	for lang in $_langs; do
+		corpora=
+		while read -r kind what file sum url args; do
+			[ "$kind" = source ] || continue
+			# shellcheck disable=SC2086
+			python3 -I tools/predict-model/extract.py "$what" "$srcdir/$file" "$lang-$file.txt" $args
+			corpora="$corpora $lang-$file.txt"
+		done < $t/$lang.sources
+		opts=$(sed -n 's/^options //p' $t/$lang.sources)
+		# shellcheck disable=SC2086
+		python3 -I $t/build.py $opts -x $t/holdout.sha256 $lang $lang.gjm $corpora
+		sed -n 's/^licence //p' $t/$lang.sources > $lang.gjm.license
+		# the contributors of the sentences counted: user name and number of sentences, by name
+		{
+			printf 'Tatoeba contributors whose %s sentences were counted (user name, sentences), by name:\n' "$lang"
+			cat $(for c in $corpora; do echo $c.users; done) | grep -v '^$' | LC_ALL=C sort | uniq -c |
+				awk '{ n = $1; sub(/^ *[0-9]+ /, ""); print $0 "\t" n }' | LC_ALL=C sort -f -t "$(printf '\t')" -k1,1
+		} > $lang.gjm.contributors
+		sha256sum $lang.gjm
+	done
+}
+
+package() {
+	mkdir -p "$pkgdir"
+}
+
+_model() {
+	pkgdesc="Handwriting reranking model of the GlassineOS on-screen keyboard ($1)"
+	depends=""
+	install -Dm644 "$builddir/$2.gjm" -t "$subpkgdir"/usr/share/glassine/predict/
+	# the licence and the credit (CC BY 2.0 FR: Tatoeba contributors) with the contributors' names
+	install -Dm644 "$builddir/$2.gjm.license" "$subpkgdir"/usr/share/licenses/$subpkgname/LICENSE
+	install -Dm644 "$builddir/$2.gjm.contributors" "$subpkgdir"/usr/share/licenses/$subpkgname/CONTRIBUTORS
+}
+
+_en() { _model English en; }
+_de() { _model German de; }
+
+sha512sums="
+20683ab8793b61a9e61dc602ab32297010ca85a170dd55b31b3f7dc3fb22923facf07ad1025d062a36caef99639bebe9a1b6bae5c353b060dddd58b346c92faf  shell-44d067648a6c9e908aa159d1e59253cce1d47dfd.tar.gz
+111f877632416fee7b834524bac4508e3aaba95ce8ad0dc65ea3887b1d8578e81047be426af4cad94b6a24120497dad65fc68df8675255a8eb8460c3e9580e64  eng_sentences_detailed.tsv.bz2
+e6414feec5a9a2cd7c612356e91796039746c757dd2bdb4532ebe2f859f932ed7e0c45c918d9cb95135d4c3ead833b8abd072734564950095980d981864fbf06  deu_sentences_detailed.tsv.bz2
+"

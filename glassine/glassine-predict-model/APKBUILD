@@ -3,12 +3,13 @@
 # docs/predictor.md): word counts built from the pinned sources in the shell's
 # tools/predict-model/LANG.sources, one subpackage per language. The builder and the
 # extraction come from the same shell commit; the same sources give the same bytes.
+# Each language depends on its judge model (glassine-predict-judge-LANG, the rerank request).
 # The models are CC BY-SA 3.0 (from Wikipedia text); each ships its LANG.gpm.license.
 pkgname=glassine-predict-model
 pkgver=0_git20261114
 # GlassineOS/shell main
 _commit=89a304962054411bdef334e7efe70ea06305a807
-pkgrel=1
+pkgrel=2
 pkgdesc="Word prediction models of the GlassineOS on-screen keyboard"
 url="https://github.com/GlassineOS/shell"
 arch="noarch"
@@ -53,7 +54,8 @@ package() {
 
 _model() {
 	pkgdesc="Word prediction model of the GlassineOS on-screen keyboard ($1)"
-	depends=""
+	# the language's judge model (handwriting reranking, on by default)
+	depends="glassine-predict-judge-$2"
 	install -Dm644 "$builddir/$2.gpm" "$builddir/$2.gpm.license" -t "$subpkgdir"/usr/share/glassine/predict/
 }
 

@@ -8,8 +8,8 @@
 # Tatoeba contributors, https://tatoeba.org) by GlassineOS/handwriting
 # train/src/glassine_train/charlm_de.py (models/de/SOURCES.md has the sources); the
 # release asset is chars-de-1.
-# Licence: CC BY 4.0 with the attribution in CHARS-LICENSE and the contributors in
-# CHARS-CONTRIBUTORS; both files are installed unchanged and must stay with the model.
+# Licence: CC BY 2.0 FR, the source's licence, with the credit in CHARS-LICENSE and the
+# contributors in CHARS-CONTRIBUTORS; both are also installed in the licence directory.
 # It is not the GPL-2.0-or-later of glassine-handwriting-model's English character model
 # (that one is counted from public-domain books) and stays a package of its own.
 # The sha512 below is that of the tarball the recipe was written against; replace it with
@@ -20,7 +20,7 @@ pkgrel=0
 pkgdesc="German character model of the GlassineOS handwriting recognizer"
 url="https://github.com/GlassineOS/handwriting"
 arch="noarch"
-license="CC-BY-4.0"
+license="LicenseRef-CC-BY-2.0-FR"
 depends="glassine-handwriting-model"
 options="!check" # a release is checked against the recognizer (make check-model) before it is published
 source="glassine-handwriting-chars-de-$pkgver.tar.gz::$url/releases/download/chars-de-$pkgver/glassine-handwriting-chars-de-$pkgver.tar.gz"
@@ -29,8 +29,11 @@ builddir="$srcdir"
 package() {
 	install -Dm644 "$srcdir/glassine-handwriting-chars-de-$pkgver"/* \
 		-t "$pkgdir"/usr/share/glassine/handwriting/de/
+	install -Dm644 "$srcdir/glassine-handwriting-chars-de-$pkgver"/CHARS-LICENSE \
+		"$srcdir/glassine-handwriting-chars-de-$pkgver"/CHARS-CONTRIBUTORS \
+		-t "$pkgdir"/usr/share/licenses/$pkgname/
 }
 
 sha512sums="
-41d86937fbbee69180a30be0a037b153af74a15caf969c969024ebfe5a51d345d2c452c6af4f0f046ca7390ee661ed1d01c996710d0d04f2d95e6d1b5525313b  glassine-handwriting-chars-de-1.tar.gz
+bbd013a6157ab362feb8ce9b46b5776537b8786dd9dcc4d24736e86c648b7bc8fea84ea51be498a16fb1fac5eb6289c57942fc7ba67b2f16e43557592c3348f5  glassine-handwriting-chars-de-1.tar.gz
 "

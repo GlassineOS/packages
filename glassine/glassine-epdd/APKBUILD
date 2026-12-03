@@ -7,8 +7,8 @@
 pkgname=glassine-epdd
 pkgver=0_git20261121
 # GlassineOS/epd main
-_commit=3b6349d1ecb61f9f41e7afae27dc8ddf0ddf3f73
-pkgrel=2
+_commit=548fd40eb1897c1a81af0c8fbb18cf72480ab909
+pkgrel=3
 pkgdesc="GlassineOS e-ink panel daemon (recovery, static) and boot splash"
 url="https://github.com/GlassineOS/epd"
 arch="aarch64"
@@ -50,5 +50,5 @@ desktop() {
 }
 
 sha512sums="
-59ad5bcfcbbb1965a467a5b5f97f5a0e046ec61fadb82d54f76bf11f0b4f86d141c50f2d3c2ae5841ee62021329782c4658bbb9d856b417f321f5cb422243182  epd-3b6349d1ecb61f9f41e7afae27dc8ddf0ddf3f73.tar.gz
+6906ae9961982b0373f28d1f86f8587d8da760d810260130854dbc4d5c0b4d9df199c558120fd1fd9e560df9e7ca50ded48489ad7a87ec4b9d644264b6e01d06  epd-548fd40eb1897c1a81af0c8fbb18cf72480ab909.tar.gz
 "

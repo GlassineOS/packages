@@ -1,0 +1,36 @@
+# Maintainer: Moritz Meißelbach <moritz@glassine.org>
+# DRAFT, NOT TO BE MERGED BEFORE MODEL 7 (GlassineOS/handwriting): the release chars-de-1 is not
+# published yet, and German reads only once model 7 is out.
+# The German character model of glassine-handwriting (docs/recognizer.md, Characters;
+# "Several languages"): a layer of the base model in use, so only chars.gclm, chars.json and
+# the licence files, in /usr/share/glassine/handwriting/de/ beside the other languages'
+# directories. Counted from the German sentences of the Tatoeba project (CC BY 2.0 FR, by the
+# Tatoeba contributors, https://tatoeba.org) by GlassineOS/handwriting
+# train/src/glassine_train/charlm_de.py (models/de/SOURCES.md has the sources); the
+# release asset is chars-de-1.
+# Licence: CC BY 4.0 with the attribution in CHARS-LICENSE and the contributors in
+# CHARS-CONTRIBUTORS; both files are installed unchanged and must stay with the model.
+# It is not the GPL-2.0-or-later of glassine-handwriting-model's English character model
+# (that one is counted from public-domain books) and stays a package of its own.
+# The sha512 below is that of the tarball the recipe was written against; replace it with
+# the release's .sha512 once chars-de-1 is published.
+pkgname=glassine-handwriting-chars-de
+pkgver=1
+pkgrel=0
+pkgdesc="German character model of the GlassineOS handwriting recognizer"
+url="https://github.com/GlassineOS/handwriting"
+arch="noarch"
+license="CC-BY-4.0"
+depends="glassine-handwriting-model"
+options="!check" # a release is checked against the recognizer (make check-model) before it is published
+source="glassine-handwriting-chars-de-$pkgver.tar.gz::$url/releases/download/chars-de-$pkgver/glassine-handwriting-chars-de-$pkgver.tar.gz"
+builddir="$srcdir"
+
+package() {
+	install -Dm644 "$srcdir/glassine-handwriting-chars-de-$pkgver"/* \
+		-t "$pkgdir"/usr/share/glassine/handwriting/de/
+}
+
+sha512sums="
+41d86937fbbee69180a30be0a037b153af74a15caf969c969024ebfe5a51d345d2c452c6af4f0f046ca7390ee661ed1d01c996710d0d04f2d95e6d1b5525313b  glassine-handwriting-chars-de-1.tar.gz
+"

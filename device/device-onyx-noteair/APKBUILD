@@ -339,7 +339,7 @@ _check_powerd_bt() {
 	# on after it
 	_pb_start '' 1; : > "$t/late"
 	_pb_hib 1 || return 1
-	sleep 1.2; rm "$t/late"
+	sleep 1.5; rm "$t/late"
 	_pb_hib 2 && _pb_until 3 _pb_is 6 1 || return 1
 	[ "$(tr -d '\n' < "$t/at_hibernate")" = 00 ] || { echo "powerd: a late bluetooth on during a hibernation"; cat "$t/log" "$t/at_hibernate"; _pb_stop; return 1; }
 	_pb_stop
@@ -776,7 +776,7 @@ a7f981b0c35bacfd4a06c67b272c5d75dcc6efb9ff9eabcd344f39bd3e39e82ff5ae9c1dd716f3b5
 5946fc2ce4e8311e5be331a9c9bd305942340436bb4c7864e101365f633342f0b56c7a26a0e6453cfeff46dfb3a0c99db0a0f6c40f541e1562a1ed44338ce3d5  glassine-ddr
 e3133d1f11a6518b46d502337335b21847235922fa20e39de1907ab3ad9fe6b2cb3613c808403079404ba10eaa2e86e09f8faebb3f9c954eaf72fb45633158c3  glassine-gpu-dumps
 23d4261d656e5154f84f50a87a07690060842eb160fec9a09b33f39c21933f2e2caf98a696cee88fd42c515dd4773b988cb7057291d395e308306c417889fe66  glassine-gpu-dumps.rules
-37037bcec81a3a4bfc0e9a1c03386b2c2bbb319db1337921509cd11ca9f3d397d3004c9fd473c83a80051c8ee520131c15a9c9cbc2a12dcf56f5c342a8b20549  glassine-powerd.c
+165f5e307616213699f3841415f8574689cbbf6c7d4cbc92e7c9702c97e6468d24a755cda9123170edb0f537b4edf95dfbbfe2c421d572e3c311bb04d34bdf03  glassine-powerd.c
 ebad1a3c0674d587a22c037b89d4cb2ce6d717ac96158cc84dd4c92e1076168ae3b7c05d9b1a8b316f6b524322602ce8f0dc33b5daaa94e710cf33ff4eb7765a  glassine-powerd.initd
 1f3f012fcfebda0093884eb3e7e6ecef835268f3b5a7646bf4690aa8970cefd4b7641fa64d36e86664ec31c098823acd22ed3ae6a453c0dce4ca0f08a66395af  glassine-session.confd
 68ad80fc103c1009204165dcc8483ed764a20e9247992ae928c0ff0a10925c6dce88370b1d29863aae464ba72989db2197cf034343ccd02d47c1625b2ac28f0e  glassine-splash.initd

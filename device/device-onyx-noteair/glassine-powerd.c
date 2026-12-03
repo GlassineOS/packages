@@ -613,9 +613,9 @@ static int hibernate_now(void)
 {
     if (dry) { stamp(); fprintf(stderr, "hibernate (dry run)\n"); sleep(3); return 0; }
     if (access(HIBERNATE, X_OK)) { stamp(); fprintf(stderr, "hibernate: no %s\n", HIBERNATE); return -1; }
-    bt_tick();                          /* a switch that appeared since the sleep began */
     wait_wakeups();
     sync();
+    bt_tick();                          /* a switch that appeared since the sleep began */
     stamp(); fprintf(stderr, "hibernating\n");
     int rc = system(HIBERNATE " now");
     rc = rc == -1 ? -1 : WIFEXITED(rc) ? WEXITSTATUS(rc) : -1;

@@ -85,8 +85,16 @@ static const char *CONF = "/etc/glassine/power.conf";
 #define FL_B "/sys/class/backlight/frontlight-b/brightness"
 #define FL_WARM FL_A
 #define FL_COOL FL_B
-#define RTC_ALARM "/sys/class/rtc/rtc0/wakealarm"
+/* what the host test's build replaces (-D, see check in the APKBUILD) */
+#ifndef HIBERNATE
 #define HIBERNATE "/usr/sbin/glassine-hibernate"
+#define RTC_ALARM "/sys/class/rtc/rtc0/wakealarm"
+#define RFKILL "/sys/class/rfkill"
+#define INTERRUPTS "/proc/interrupts"
+#define POWER_STATE "/sys/power/state"
+#define WAKEUP_COUNT "/sys/power/wakeup_count"
+#define MINUTE 60
+#endif
 #define LIGHT_RUN "/run/glassine-light"
 #define ZONEINFO "/usr/share/zoneinfo/"
 #define GRACE_MS 1500
@@ -259,7 +267,7 @@ static int usb_online(void)
 static void irq_counts(unsigned long *c)
 {
     memset(c, 0, NWAKE * sizeof *c);
-    FILE *f = fopen("/proc/interrupts", "r");
+    FILE *f = fopen(INTERRUPTS, "r");
     if (!f) return;
     char line[1024];
     while (fgets(line, sizeof line, f)) {
@@ -309,33 +317,73 @@ static int wifi_set(int on)
     return 0;
 }
 
-/* Bluetooth via its rfkill switch (type bluetooth) */
-static char bt_state[300];
-static int bt_on(void)
+/* Bluetooth via its rfkill switch (type bluetooth), looked up every time: a
+ * hibernation binds the driver again, and the kernel gives each new switch a new
+ * number. The kernel's state: 0 off (soft-blocked), 1 on, 2 hard-blocked; -1 no switch */
+static int bt_switch(char *path, size_t n)
 {
-    if (!bt_state[0]) {
-        DIR *d = opendir("/sys/class/rfkill");
-        struct dirent *e;
-        char p[300], name[32];
-        while (d && (e = readdir(d))) {
-            if (e->d_name[0] == '.') continue;
-            snprintf(p, sizeof p, "/sys/class/rfkill/%s/type", e->d_name);
-            FILE *f = fopen(p, "r");
-            if (!f) continue;
-            if (fgets(name, sizeof name, f) && !strncmp(name, "bluetooth", 9))
-                snprintf(bt_state, sizeof bt_state, "/sys/class/rfkill/%s/state", e->d_name);
-            fclose(f);
+    DIR *d = opendir(RFKILL);
+    struct dirent *e;
+    char p[512], name[32];
+    int st = -1;
+    while (d && st < 0 && (e = readdir(d))) {
+        if (e->d_name[0] == '.') continue;
+        snprintf(p, sizeof p, RFKILL "/%s/type", e->d_name);
+        FILE *f = fopen(p, "r");
+        if (!f) continue;
+        if (fgets(name, sizeof name, f) && !strncmp(name, "bluetooth", 9)) {
+            snprintf(path, n, RFKILL "/%s/state", e->d_name);
+            st = (int)rd_long(path, -1);
         }
-        if (d) closedir(d);
-        if (!bt_state[0]) return 0;
+        fclose(f);
     }
-    return rd_long(bt_state, 0) == 1;
+    if (d) closedir(d);
+    return st;
 }
-static void bt_set(int on)
+/* A requested state is kept until the switch has it. After a hibernation (settle)
+ * the switch is new, may still be missing, and the kernel sets its default (on)
+ * shortly after it appears: there the state must hold for BT_HOLD_MS. */
+#define BT_HOLD_MS 1000
+#define BT_GIVE_UP_MS 120000
+static struct { int want, settle, logged; int64_t until, since; } bt = { .want = -1 };
+static void bt_tick(void)
 {
-    if (!bt_state[0] || dry) return;
-    stamp(); fprintf(stderr, "bluetooth %s\n", on ? "on" : "off");
-    wr(bt_state, on ? "1" : "0");
+    char path[512];
+    if (bt.want < 0) return;
+    int st = bt_switch(path, sizeof path);
+    int64_t now = now_ms();
+    if (st < 0) bt.settle = 1;
+    if (st >= 0 && st != 2 && st != bt.want) {
+        if (!bt.logged) { stamp(); fprintf(stderr, "bluetooth %s\n", bt.want ? "on" : "off"); }
+        bt.logged = 1;
+        bt.since = 0;
+        wr(path, bt.want ? "1" : "0");
+        st = bt_switch(path, sizeof path);
+    }
+    if (st == bt.want || st == 2) {
+        if (!bt.since) bt.since = now;
+        if (!bt.settle || st == 2 || now - bt.since >= BT_HOLD_MS) { bt.want = -1; return; }
+    } else {
+        bt.since = 0;
+    }
+    if (now >= bt.until) {
+        stamp(); fprintf(stderr, "bluetooth %s: %s\n", bt.want ? "on" : "off", st < 0 ? "no switch" : "the switch doesn't take it");
+        bt.want = -1;
+    }
+}
+static void bt_set(int on, int settle)
+{
+    if (dry) return;
+    bt.want = on; bt.settle = settle; bt.logged = 0; bt.since = 0;
+    bt.until = now_ms() + BT_GIVE_UP_MS;
+    bt_tick();
+}
+/* the user's state: a request still open counts, not what the switch has meanwhile */
+static int bt_user(void)
+{
+    char path[512];
+    int st = bt.want >= 0 ? bt.want : bt_switch(path, sizeof path);
+    return st == 2 ? -1 : st;
 }
 
 /* the fuel gauge: only the percentage, no charge counter */
@@ -480,7 +528,7 @@ static int suspend_once(int handshake)
 {
     if (dry) { sleep(3); return 0; }
     if (handshake) {
-        int wc = open("/sys/power/wakeup_count", O_RDWR);
+        int wc = open(WAKEUP_COUNT, O_RDWR);
         if (wc >= 0) {
             struct sigaction sa = { .sa_handler = on_alarm }, was;  /* no SA_RESTART: read gets EINTR */
             sigaction(SIGALRM, &sa, &was);
@@ -503,7 +551,7 @@ static int suspend_once(int handshake)
             if (!ok) return -(err ? err : EBUSY);   /* EINVAL: an event since the read */
         }
     }
-    int fd = open("/sys/power/state", O_WRONLY);
+    int fd = open(POWER_STATE, O_WRONLY);
     int ok = fd >= 0 && write(fd, "mem", 3) == 3;
     int err = errno;
     if (fd >= 0) close(fd);
@@ -548,7 +596,7 @@ static void sensors_resume(unsigned on)
 static void wait_wakeups(void)
 {
     if (dry) return;
-    int wc = open("/sys/power/wakeup_count", O_RDONLY);
+    int wc = open(WAKEUP_COUNT, O_RDONLY);
     if (wc < 0) { usleep(1200000); return; }
     struct sigaction sa = { .sa_handler = on_alarm }, was;
     sigaction(SIGALRM, &sa, &was);
@@ -565,6 +613,7 @@ static int hibernate_now(void)
 {
     if (dry) { stamp(); fprintf(stderr, "hibernate (dry run)\n"); sleep(3); return 0; }
     if (access(HIBERNATE, X_OK)) { stamp(); fprintf(stderr, "hibernate: no %s\n", HIBERNATE); return -1; }
+    bt_tick();                          /* a switch that appeared since the sleep began */
     wait_wakeups();
     sync();
     stamp(); fprintf(stderr, "hibernating\n");
@@ -599,7 +648,8 @@ static void do_sleep(const char *why, int hib)
     }
     stamp(); fprintf(stderr, "%s (%s)\n", hib ? "hibernate" : "sleep", why);
     int handshake = !dry;
-    int wifi_was = wifi_on(), wifi_is = wifi_was, bt_was = bt_on();
+    int wifi_was = wifi_on(), wifi_is = wifi_was, bt_was = bt_user();
+    int hibernated = hib;               /* Bluetooth's switch may be a new one */
     /* the sleep pill: the shell's theme, the screen's turn and the time;
      * glassine-epdd-desktop draws it over the page, else its plain bar */
     unlink(SLEEP_PILL);
@@ -610,7 +660,7 @@ static void do_sleep(const char *why, int hib)
     }
     epdd("sleep\n");
     light(0);
-    if (bt_was) bt_set(0);
+    if (bt_was == 1) bt_set(0, 0);
     if (wifi_is && (cf.wifi_after == 0 || hib) && !dry) { wifi_set(0); wifi_is = 0; }
     /* the banner GC16 must be on the panel before the system freezes, else its
      * queued frames go out at resume and the banner only flashes on wake.
@@ -625,9 +675,9 @@ static void do_sleep(const char *why, int hib)
     struct sstat vmin0 = sleep_stat("vmin"), vlow0 = sleep_stat("vlow");
     usb_detach();
     unsigned sensors = dry ? 0 : sensors_pause();
-    if (wifi_is && cf.wifi_after > 0) alarm_at = t0 + cf.wifi_after * 60;
+    if (wifi_is && cf.wifi_after > 0) alarm_at = t0 + cf.wifi_after * MINUTE;
     /* on battery only: with USB the kernel refuses the suspend anyway */
-    if (!hib && cf.hib_after > 0 && access(HIBERNATE, X_OK) == 0) hib_at = t0 + (time_t)cf.hib_after * 60;
+    if (!hib && cf.hib_after > 0 && access(HIBERNATE, X_OK) == 0) hib_at = t0 + (time_t)cf.hib_after * MINUTE;
     if ((alarm_at || hib_at) && arm_alarm(alarm_at, hib_at) < 0) {
         stamp(); fprintf(stderr, "no RTC alarm:%s%s\n", alarm_at ? " wifi off now" : "", hib_at ? " no hibernate" : "");
         if (alarm_at) { wifi_set(0); wifi_is = 0; alarm_at = 0; }
@@ -640,6 +690,7 @@ static void do_sleep(const char *why, int hib)
     unsigned long c0[NWAKE], c1[NWAKE];
     irq_counts(c0);
     for (; !hib;) {
+        bt_tick();
         int r = suspend_once(handshake && busy < 4);
         irq_counts(c1);
         int user = -1;
@@ -655,8 +706,12 @@ static void do_sleep(const char *why, int hib)
             stamp(); fprintf(stderr, "slept %d min: hibernate\n", cf.hib_after);
             hib_at = 0;
             arm_alarm(alarm_at, 0);
+            hibernated = 1;
             if (hibernate_now() == 0) break;    /* resumed: a user wakeup (the power key) */
-            continue;                           /* refused: keep sleeping */
+            /* refused: keep sleeping, Bluetooth (attached again, so on) off again first */
+            if (bt_was >= 0) bt_set(0, 1);
+            for (int i = 0; i < 12 && bt.want >= 0; i++) { usleep(250000); bt_tick(); }
+            continue;
         }
         if (r < 0) {
             /* 1, 2, ... 10 s between attempts; the wakelock list at the 1st, 10th, ... */
@@ -691,7 +746,8 @@ static void do_sleep(const char *why, int hib)
     managed_tick();
     light(1);
     if (wifi_was && !wifi_is) wifi_set(1);
-    if (bt_was) bt_set(1);
+    /* a new switch starts on: the one that was off before is turned off again */
+    if (bt_was == 1 || (bt_was == 0 && hibernated)) bt_set(bt_was, hibernated);
     sensors_resume(sensors);
     epdd("wake\n");
 }
@@ -877,8 +933,9 @@ int main(int argc, char **argv)
         }
         struct pollfd pf[MAXDEV];
         for (int i = 0; i < n; i++) pf[i] = (struct pollfd){ d[i].fd, POLLIN, 0 };
-        /* 2 s while a USB rebind waits for the cable, so the host sees the gadget soon */
-        if (poll(pf, n, usb_pending ? 2000 : 10000) < 0 && errno != EINTR) return 1;
+        /* 250 ms while a Bluetooth switch is awaited; 2 s while a USB rebind waits for the cable, so the host sees the gadget soon */
+        if (poll(pf, n, bt.want >= 0 ? 250 : usb_pending ? 2000 : 10000) < 0 && errno != EINTR) return 1;
+        bt_tick();
         if (usb_pending && usb_online()) { stamp(); fprintf(stderr, "usb: plugged in\n"); usb_reattach(); }
         for (int i = 0; i < n; i++)      /* a device went away (a pen proxy restart): rescan now */
             if (pf[i].revents & (POLLERR | POLLHUP | POLLNVAL)) last_rescan = 0;

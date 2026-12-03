@@ -29,7 +29,7 @@
 # (with its modprobe.d file and the speaker and microphone routing).
 pkgname=device-onyx-noteair
 pkgver=4
-pkgrel=14
+pkgrel=15
 builddir="$srcdir"
 pkgdesc="Onyx Boox Note Air: system services, device data list, modem, radios and sound"
 url="https://github.com/GlassineOS/packages"
@@ -157,6 +157,7 @@ check() {
 	[ "$(cat "$t/cg/cpu.uclamp.min")" = 0 ] || { echo "ddr: no voter, no floor"; return 1; }
 
 	_check_powerd "$t" || return 1
+	_check_powerd_bt "$t/pbt" || return 1
 	_check_list "$srcdir/derived/device-data.list" || return 1
 	grep -qx 'ANDROID_SLOT=[ab]' "$srcdir/derived/slots.conf" || { echo "slots.conf: no ANDROID_SLOT"; return 1; }
 	_check_deploy_conf || return 1
@@ -268,6 +269,100 @@ _check_powerd() {
 	! GLASSINE_RUN="$t/run" "$srcdir"/glassine-powerd -s >/dev/null || { echo "powerd: suspends under the shutdown screen's lock"; return 1; }
 	rmdir "$t/run/glassine-shutdown-screen.lock"; echo next=restart > "$t/run/glassine/shutdown"
 	! GLASSINE_RUN="$t/run" "$srcdir"/glassine-powerd -s >/dev/null || { echo "powerd: suspends with a shutdown record"; return 1; }
+}
+
+# glassine-powerd's Bluetooth across a hibernation, as a daemon on a stand-in tree: a
+# fake rfkill class and glassine-hibernate, which replaces the Bluetooth switch by a new
+# one with the next number, on, as the driver's new bind does
+_check_powerd_bt() {
+	local t="$1" P s
+	${CC:-gcc} $CFLAGS -Wall -Wextra -Werror -DHIBERNATE="\"$t/hibernate\"" -DRTC_ALARM="\"$t/alarm\"" \
+		-DRFKILL="\"$t/rf\"" -DINTERRUPTS="\"$t/irq\"" -DPOWER_STATE="\"$t/state\"" \
+		-DWAKEUP_COUNT="\"$t/wakeup_count\"" -DMINUTE=3 \
+		-o "$srcdir"/powerd-test "$srcdir"/glassine-powerd.c $LDFLAGS -lm || return 1
+	_pb_start() {       # _pb_start POWER_CONF BLUETOOTH_STATE
+		rm -rf "$t"; mkdir -p "$t/bin" "$t/rf/rfkill1" "$t/rf/rfkill3" "$t/run"
+		echo wlan > "$t/rf/rfkill1/type"; echo 1 > "$t/rf/rfkill1/state"
+		if [ -n "$2" ]; then echo bluetooth > "$t/rf/rfkill3/type"; echo "$2" > "$t/rf/rfkill3/state"; else rmdir "$t/rf/rfkill3"; fi
+		printf "$1" > "$t/power.conf"; : > "$t/irq"; : > "$t/alarm"; : > "$t/state"; echo 0 > "$t/rc"; echo 4 > "$t/no"
+		printf '#!/bin/sh\necho disabled\n' > "$t/bin/nmcli"
+		cat > "$t/hibernate" <<-S
+		#!/bin/sh
+		cd "$t"
+		for d in rf/*; do grep -q bluetooth \$d/type && { cat \$d/state >> at_hibernate; rm -r \$d; }; done
+		n=\$(cat no); echo \$((n + 2)) > no
+		new() { mkdir rf/new\$n; echo 1 > rf/new\$n/state; echo bluetooth > rf/new\$n/type; mv rf/new\$n rf/rfkill\$n; }
+		if [ -e late ]; then (sleep 2; [ "\$(cat no)" = \$((n + 2)) ] && new || :) & else new; fi
+		# the kernel's default, set a moment after the switch appears
+		[ -e sync ] && (sleep 0.5; echo 1 > rf/rfkill\$n/state) &
+		exit \$(cat rc)
+		S
+		chmod +x "$t/bin/nmcli" "$t/hibernate"
+		GLASSINE_RUN="$t/run" GLASSINE_POWER_CONF="$t/power.conf" PATH="$t/bin:$PATH" "$srcdir/powerd-test" 2> "$t/log" &
+		P=$!
+		sleep 0.5
+	}
+	_pb_until() {       # _pb_until SECONDS COMMAND...: until it succeeds
+		s=$(( $1 * 10 )); shift
+		until "$@" 2>/dev/null; do
+			[ $s -gt 0 ] || { echo "powerd: bluetooth: not '$*'"; cat "$t/log"; kill $P; return 1; }
+			sleep 0.1; s=$((s - 1))
+		done
+	}
+	_pb_is() { [ "$(cat "$t/rf/rfkill$1/state")" = "$2" ]; }
+	_pb_awake() { [ "$(grep -c 'awake after' "$t/log")" = "$1" ]; }
+	_pb_stop() { kill $P; wait $P 2>/dev/null || :; }
+	_pb_hib() { kill -USR2 $P; _pb_until 10 _pb_awake "$1"; }
+
+	# three hibernations: off during each, on again after it, whatever the number
+	_pb_start '' 1
+	for s in 1:4 2:6 3:8; do _pb_hib "${s%:*}" && _pb_until 3 _pb_is $((2 + 2 * $(grep -c 'awake after' "$t/log"))) 1 || return 1; done
+	[ "$(tr -d '\n' < "$t/at_hibernate")" = 000 ] && [ "$(cat "$t/rf/rfkill1/state")" = 1 ] \
+		|| { echo "powerd: bluetooth on during a hibernation, or the WiFi switch changed"; cat "$t/log"; _pb_stop; return 1; }
+	_pb_stop
+	# off before: off after, also when the kernel sets its default late
+	_pb_start '' 0; : > "$t/sync"
+	_pb_hib 1 || return 1
+	sleep 2.5; _pb_is 4 0 || { echo "powerd: bluetooth came on after a hibernation"; cat "$t/log"; _pb_stop; return 1; }
+	# and then left alone: the user turns it on
+	echo 1 > "$t/rf/rfkill4/state"; sleep 1; _pb_is 4 1 || { echo "powerd: bluetooth: the user's change undone"; _pb_stop; return 1; }
+	_pb_stop
+	# the switch appears after the wake; hibernated again before that, the state is kept
+	_pb_start '' 0; : > "$t/late"
+	_pb_hib 1 || return 1
+	_pb_until 5 _pb_is 4 0 || return 1
+	_pb_hib 2 || return 1
+	sleep 0.2; [ ! -e "$t/rf/rfkill6" ] || { echo "powerd: test: the switch is not late"; _pb_stop; return 1; }
+	rm "$t/late"; echo 10 > "$t/no"; _pb_hib 3 && _pb_until 4 _pb_is 10 0 || return 1
+	_pb_stop
+	# on before, and it appears only while the next hibernation starts: off in that one,
+	# on after it
+	_pb_start '' 1; : > "$t/late"
+	_pb_hib 1 || return 1
+	sleep 1.2; rm "$t/late"
+	_pb_hib 2 && _pb_until 3 _pb_is 6 1 || return 1
+	[ "$(tr -d '\n' < "$t/at_hibernate")" = 00 ] || { echo "powerd: a late bluetooth on during a hibernation"; cat "$t/log" "$t/at_hibernate"; _pb_stop; return 1; }
+	_pb_stop
+	# no switch before: one that appears is left alone
+	_pb_start '' ''
+	_pb_hib 1 || return 1
+	sleep 1.5; _pb_is 4 1 || { echo "powerd: bluetooth: a switch that was not there is turned off"; _pb_stop; return 1; }
+	_pb_stop
+	# a hibernate refused during a sleep: off again while it sleeps on, on at the wake
+	_pb_start 'hibernate_after_min=1\n' 1; echo 3 > "$t/rc"
+	kill -USR1 $P
+	_pb_until 15 grep -q 'refused or failed' "$t/log" && _pb_until 3 _pb_is 4 0 || return 1
+	_pb_awake 0 || { echo "powerd: a refused hibernate ended the sleep"; _pb_stop; return 1; }
+	echo ' 99:  1  stand-in  pm8941_pwrkey' > "$t/irq"
+	_pb_until 6 _pb_awake 1 && _pb_until 3 _pb_is 4 1 || return 1
+	_pb_stop
+	# a plain sleep without a hibernate
+	_pb_start 'hibernate_after_min=0\n' 1
+	kill -USR1 $P; _pb_until 5 _pb_is 3 0 || return 1
+	sleep 2         # the interrupt counts are taken after the sleep page's 1.2 s
+	echo ' 99:  1  stand-in  pm8941_pwrkey' > "$t/irq"
+	_pb_until 6 _pb_awake 1 && _pb_until 2 _pb_is 3 1 || return 1
+	_pb_stop
 }
 
 # device-data.list in the format of GlassineOS/boot docs/kernel-artifacts.md: format=1
@@ -681,7 +776,7 @@ a7f981b0c35bacfd4a06c67b272c5d75dcc6efb9ff9eabcd344f39bd3e39e82ff5ae9c1dd716f3b5
 5946fc2ce4e8311e5be331a9c9bd305942340436bb4c7864e101365f633342f0b56c7a26a0e6453cfeff46dfb3a0c99db0a0f6c40f541e1562a1ed44338ce3d5  glassine-ddr
 e3133d1f11a6518b46d502337335b21847235922fa20e39de1907ab3ad9fe6b2cb3613c808403079404ba10eaa2e86e09f8faebb3f9c954eaf72fb45633158c3  glassine-gpu-dumps
 23d4261d656e5154f84f50a87a07690060842eb160fec9a09b33f39c21933f2e2caf98a696cee88fd42c515dd4773b988cb7057291d395e308306c417889fe66  glassine-gpu-dumps.rules
-7a71b0ddceec2194a21033a3ff06b81938680423d7c0c26978d0662735232a27ff02e5208442eed817b83a2a5dd4fc1ea251554d25dcace15f16ca80943a3ef8  glassine-powerd.c
+37037bcec81a3a4bfc0e9a1c03386b2c2bbb319db1337921509cd11ca9f3d397d3004c9fd473c83a80051c8ee520131c15a9c9cbc2a12dcf56f5c342a8b20549  glassine-powerd.c
 ebad1a3c0674d587a22c037b89d4cb2ce6d717ac96158cc84dd4c92e1076168ae3b7c05d9b1a8b316f6b524322602ce8f0dc33b5daaa94e710cf33ff4eb7765a  glassine-powerd.initd
 1f3f012fcfebda0093884eb3e7e6ecef835268f3b5a7646bf4690aa8970cefd4b7641fa64d36e86664ec31c098823acd22ed3ae6a453c0dce4ca0f08a66395af  glassine-session.confd
 68ad80fc103c1009204165dcc8483ed764a20e9247992ae928c0ff0a10925c6dce88370b1d29863aae464ba72989db2197cf034343ccd02d47c1625b2ac28f0e  glassine-splash.initd

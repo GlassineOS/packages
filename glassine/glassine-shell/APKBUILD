@@ -19,10 +19,10 @@
 pkgname=glassine-shell
 pkgver=0_git20261204
 # GlassineOS/shell main
-_commit=2321b4da217001cc1d33028bbc5d5df1dc7c22e8
+_commit=5225583cf19ae74a96a30fa4e1f1200b38f50583
 # google/fonts, as in the shell's fonts/fetch-fonts.sh
 _gf=https://raw.githubusercontent.com/google/fonts/0b58fb370093f9a9f4ff785d94405710b79de67c/ofl
-pkgrel=1
+pkgrel=2
 pkgdesc="GlassineOS e-ink desktop: shell, window model, settings, sway session"
 url="https://github.com/GlassineOS/shell"
 arch="all"
@@ -125,7 +125,7 @@ fonts() {
 }
 
 sha512sums="
-13024ed359a9d7abaa211e569e4cf94c125d351b4ed17311ca8d255ab06d1dd860dca8ea8c00151d1134584cbd790b1bbeddea173f1f759507cf6e8a8eaaac8c  shell-2321b4da217001cc1d33028bbc5d5df1dc7c22e8.tar.gz
+716edf5a46813d82a2dec0e9c69ccc2e75a54c5a42d6b04a2a7cf0641c54ea4f56b24ace73c514a633c86cb12144ad844e86a59222132dad10f085cb5941ae32  shell-5225583cf19ae74a96a30fa4e1f1200b38f50583.tar.gz
 f6227ae0b96a951e5282babc44864893e92d12f6dcfe8c8bd7b548ca0f239bc71fc88ad17ddb5de45fc36a38896e1dbe1075a3260562a13db733a18e820f1442  IBMPlexSans-VF.ttf
 cea00ba67a618a50f318ed0baa07085e1dffe1ab90875ed7b5295d81040a62b6d71f08b1c416d78c0ebff324676c778855ac90d595082a8eb222dc7afb31d552  IBMPlexMono-Regular.ttf
 8bc228f89d2045902e2dc71387a6bef978d6b1f27467c5419f0d405803d5037f0c157ec2dd40d95bcc5b93d9f17e59c0c00701f88a1ffb18a9050d2564cf19a2  IBMPlexMono-Medium.ttf

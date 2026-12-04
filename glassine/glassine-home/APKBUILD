@@ -6,8 +6,8 @@
 # glassine-home) and keeps it in sway's scratchpad.
 pkgname=glassine-home
 pkgver=0_git20261204
-# GlassineOS/home PR 16 (book covers from the system's thumbnailers, on the widget modules)
-_commit=6a3aa6f79ac8b83b9252c29c301759e146da2ef3
+# GlassineOS/home main (book covers, widget modules)
+_commit=2c3b61d6778b461eef55cbb90976f18dec7ff13f
 pkgrel=1
 pkgdesc="GlassineOS Home screen and its widget runtime"
 url="https://github.com/GlassineOS/home"
@@ -69,5 +69,5 @@ thumbnailers() {
 	amove usr/bin/glassine-epub-thumbnailer usr/bin/glassine-pdf-thumbnailer usr/share/thumbnailers
 }
 sha512sums="
-d9c76abb347338520394c24d0396d56481a613a73d73842ba9e0f6f06388dd7e828bcc9798e5048affc3750d2d0362aaa35501ffbddbff056ba8d3591e047082  home-6a3aa6f79ac8b83b9252c29c301759e146da2ef3.tar.gz
+90686d294b763b3f6050cc40c21b9e750e05c18c58ce4655f0b0e3a603bdbd03464b417177419733463971753e3af907854e58a8e1f9dfab30cd7ed907327659  home-2c3b61d6778b461eef55cbb90976f18dec7ff13f.tar.gz
 "

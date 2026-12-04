@@ -29,7 +29,7 @@ pkgrel=0
 _chars_en=1
 # the release tags: the version, and -rN when a release was published again under a
 # new tag (GlassineOS/handwriting models/README.md); the assets keep their names and bytes
-_tag=model-$pkgver
+_tag=model-$pkgver-r2
 _chars_tag=chars-en-$_chars_en-r2
 pkgdesc="Handwriting model 7 of GlassineOS (English, German; non-commercial use only)"
 url="https://github.com/GlassineOS/handwriting"
@@ -51,6 +51,6 @@ package() {
 }
 
 sha512sums="
-ed41787b8c46f1fee7e7fba58619d97fed20fe24fd5d8224227ef8541b5ed93c2d20aa4287f45d2bd596b81368ecadfde580790bb36610761ff722920ca560dd  glassine-handwriting-model-7.tar.gz
+748186a39ea42b78f08ec08e5486bc2d90eeb68d93f520b48be0ac73e16d2a7c7a4e9a788abe4890c1d60d71506a850a0ba0c34a5c8539ce14396f49c4322567  glassine-handwriting-model-7.tar.gz
 6b332f956b6760992fdf7b2b5267700e8bf97f1517c8e1404ddebdc542d8fc0917bc3c817a8a0519b6e3af90f7661c2a9a95b98eba528a3a13a467893e7ac4e5  glassine-handwriting-chars-en-1.tar.gz
 "

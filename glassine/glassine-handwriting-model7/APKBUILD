@@ -30,7 +30,7 @@ _chars_en=1
 # new tag (GlassineOS/handwriting models/README.md); the assets keep their names and bytes
 _tag=model-$pkgver
 _chars_tag=chars-en-$_chars_en-r2
-pkgdesc="Handwriting recognition model 7 of GlassineOS (English, German and other Latin scripts; non-commercial use only, trained on BRUSH)"
+pkgdesc="Handwriting model 7 of GlassineOS (English, German; non-commercial use only)"
 url="https://github.com/GlassineOS/handwriting"
 arch="noarch"
 license="LicenseRef-BRUSH-NonCommercial AND GPL-2.0-or-later AND CC0-1.0"

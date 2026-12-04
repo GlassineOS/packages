@@ -11,8 +11,13 @@
 # English character model; de/ is a link to the German character model of glassine-handwriting-chars-de
 # (a directory with only a character model is a layer of the base model in use, docs/recognizer.md,
 # Several languages), so the weights are installed once. German reading needs glassine-handwriting
-# with languages as layers (0_git20261203), and measured on German lines it is worth it: character
-# error 18.0 % without a character model and with the English one, 13.3 % with the German one.
+# with languages as layers (0_git20261203) and the readable-language rule (contract 1.17,
+# GlassineOS/handwriting#177: a language is a layer only when the base model can write its
+# letters; this package's base model can, the 82-character ones cannot), and measured on 174
+# German lines of one writer it is worth it: character error 18.0 % without a character model and
+# with the English one, 10.7 % with the German one (98 characters, with the umlauts; 13.3 % with
+# an ASCII one). TODO before merging: depends on the glassine-handwriting version that carries
+# the rule (a package bump after #177 is merged).
 # NON-COMMERCIAL: the model was trained on the BRUSH dataset (Kotani, Tellex and Tompkin,
 # "Generating Handwriting via Decoupled Style Descriptors", ECCV 2020), used with the
 # dataset authors' permission for non-commercial use, and carries those terms (its LICENSES

@@ -5,10 +5,10 @@
 # (glassine-home-run). The session (glassine-shell) starts it as the home app (app_id
 # glassine-home) and keeps it in sway's scratchpad.
 pkgname=glassine-home
-pkgver=0_git20261114
+pkgver=0_git20261204
 # GlassineOS/home main
-_commit=4787c322c8e81c632fcc7228b4b40be04aa11a00
-pkgrel=3
+_commit=85ce27ef346db74e2be89967e576fe8b806b7de5
+pkgrel=0
 pkgdesc="GlassineOS Home screen and its widget runtime"
 url="https://github.com/GlassineOS/home"
 arch="all"
@@ -47,5 +47,5 @@ package() {
 	make UI_SYSTEM=1 DESTDIR="$pkgdir" PREFIX=/usr install
 }
 sha512sums="
-e3e094115568198bb1efa64ba6a476063f39d190385463d47b9bef2ba7c45afe8ab162235fb17288a35cc627c3769f3f36acf1f041ab5d2e981f4ff108df2a61  home-4787c322c8e81c632fcc7228b4b40be04aa11a00.tar.gz
+db3789dff0bd89e25016a2c2f48b655ad67789c5ae3bd9f35d46e1f939b8ae16293f29557a2b4da8bc7ead6e219209251b2ee6c6109413a1b0831f940c469e6d  home-85ce27ef346db74e2be89967e576fe8b806b7de5.tar.gz
 "

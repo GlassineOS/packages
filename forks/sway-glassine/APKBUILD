@@ -3,16 +3,16 @@
 # backend that hands frames to glassine-epdd-desktop, touch gestures, popup hints and
 # the pen's ink areas, and the pen interface of handwriting (it starts
 # glassine-handwriting-service, from the package of that name, when it is installed).
-# Our wlroots 0.18.2 patches (the GLES grey output and its fixes, in the sway
+# Our wlroots 0.20.2 patches (the GLES grey output and its fixes, in the sway
 # repository's wlroots/) are linked in statically, so the system's sway and
 # libwlroots stay as they are: this package installs only /usr/bin/sway-glassine, the
 # binary the GlassineOS session starts. swaymsg and the rest come from Alpine's sway.
 pkgname=sway-glassine
-pkgver=1.10.1_git20261119
+pkgver=1.12_git20261204
 # GlassineOS/sway glassine/1.10.1 (sway#21: fractional output scales without resampling)
-_commit=b95bc09d0c3c168f50a5318740237de937ff6dbc
-_wlrver=0.18.2
-pkgrel=11
+_commit=fa3656314b2dddb1c45e914de0775a5f6af4ad95
+_wlrver=0.20.2
+pkgrel=0
 pkgdesc="sway with the GlassineOS e-ink output backend, gestures, ink areas and the pen interface"
 url="https://github.com/GlassineOS/sway"
 arch="all"
@@ -98,6 +98,6 @@ package() {
 }
 
 sha512sums="
-e8866fce270c1b0b2435a3f28e39522f8a08fc85ac255eff7bd2e940cf807826c788173193e1e723a94df4d46507a0bba400fdb900b146086476537d1e1d64e2  sway-b95bc09d0c3c168f50a5318740237de937ff6dbc.tar.gz
-59b0889f65e9cd914273c87a6547fa865577c34e26ddb178974be665721ac77d7146b0f45f341b64a44eb4b0bd689fab16d7972130eac443260181ff2b5a9ef7  wlroots-0.18.2.tar.gz
+cfd6b90d71067e49f858c647a02dd99fbe77014769acaa92388e231c518d607f74ca1f8a11deae949c73cedfb7f6509ce70d2b5dfdd0a45168f7ee602f906075  sway-fa3656314b2dddb1c45e914de0775a5f6af4ad95.tar.gz
+e96523a2b215e7d1f36bbe5e7fa3e65d15cb87e2f0d9c304d3c2fdc81b0ac0c7202cd955635c01072b34e70f08c6c00fa2cde8c277bd73fcabdcb19f7b579a12  wlroots-0.20.2.tar.gz
 "

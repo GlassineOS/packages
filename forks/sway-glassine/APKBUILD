@@ -10,9 +10,9 @@
 pkgname=sway-glassine
 pkgver=1.12_git20261204
 # GlassineOS/sway glassine/1.10.1 (sway#21: fractional output scales without resampling)
-_commit=fa3656314b2dddb1c45e914de0775a5f6af4ad95
+_commit=729853cd94c56eb2b234b3c25efbe1a006dbbe30
 _wlrver=0.20.2
-pkgrel=0
+pkgrel=1
 pkgdesc="sway with the GlassineOS e-ink output backend, gestures, ink areas and the pen interface"
 url="https://github.com/GlassineOS/sway"
 arch="all"
@@ -98,6 +98,6 @@ package() {
 }
 
 sha512sums="
-cfd6b90d71067e49f858c647a02dd99fbe77014769acaa92388e231c518d607f74ca1f8a11deae949c73cedfb7f6509ce70d2b5dfdd0a45168f7ee602f906075  sway-fa3656314b2dddb1c45e914de0775a5f6af4ad95.tar.gz
+517ca75b7f0f42b5984d8b84e3800a2a45662bf68ef787802caa8f24f784da95674ec512f9849a23cf10a054bb65e6c33fd0bc2e8d38fef7bf8edd506ce6f862  sway-729853cd94c56eb2b234b3c25efbe1a006dbbe30.tar.gz
 e96523a2b215e7d1f36bbe5e7fa3e65d15cb87e2f0d9c304d3c2fdc81b0ac0c7202cd955635c01072b34e70f08c6c00fa2cde8c277bd73fcabdcb19f7b579a12  wlroots-0.20.2.tar.gz
 "

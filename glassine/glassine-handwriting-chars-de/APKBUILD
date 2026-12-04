@@ -1,19 +1,22 @@
 # Maintainer: Moritz Meißelbach <moritz@glassine.org>
-# DRAFT, NOT TO BE MERGED BEFORE MODEL 7 (GlassineOS/handwriting): the release chars-de-1 is not
-# published yet, and German reads only once model 7 is out.
+# DRAFT, NOT TO BE MERGED BEFORE MODEL 7 (GlassineOS/handwriting): the release chars-de-1 is a
+# draft until GlassineOS/handwriting#178 is merged, and German reads only with model 7.
 # The German character model of glassine-handwriting (docs/recognizer.md, Characters;
 # "Several languages"): a layer of the base model in use, so only chars.gclm, chars.json and
 # the licence files, in /usr/share/glassine/handwriting/de/ beside the other languages'
-# directories. Counted from the German sentences of the Tatoeba project (CC BY 2.0 FR, by the
-# Tatoeba contributors, https://tatoeba.org) by GlassineOS/handwriting
+# directories. Its alphabet is the 98 characters with the German letters: a base model that can
+# write them (model 7) reads German with it; the 82-character models (model 5) cannot, and the
+# recognizer (contract 1.17, handwriting#177) then leaves German out, so installing this package
+# changes nothing for them. Counted from the German sentences of the Tatoeba project (CC BY
+# 2.0 FR, by the Tatoeba contributors, https://tatoeba.org) by GlassineOS/handwriting
 # train/src/glassine_train/charlm_de.py (models/de/SOURCES.md has the sources); the
 # release asset is chars-de-1.
 # Licence: CC BY 2.0 FR, the source's licence, with the credit in CHARS-LICENSE and the
 # contributors in CHARS-CONTRIBUTORS; both are also installed in the licence directory.
 # It is not the GPL-2.0-or-later of glassine-handwriting-model's English character model
 # (that one is counted from public-domain books) and stays a package of its own.
-# The sha512 below is that of the tarball the recipe was written against; replace it with
-# the release's .sha512 once chars-de-1 is published.
+# The sha512 below is that of the release's tarball (its .sha512 asset; the build is
+# reproducible: the same file and commit give the same bytes).
 pkgname=glassine-handwriting-chars-de
 pkgver=1
 pkgrel=0
@@ -35,5 +38,5 @@ package() {
 }
 
 sha512sums="
-bbd013a6157ab362feb8ce9b46b5776537b8786dd9dcc4d24736e86c648b7bc8fea84ea51be498a16fb1fac5eb6289c57942fc7ba67b2f16e43557592c3348f5  glassine-handwriting-chars-de-1.tar.gz
+967bad162a68782833466781782f0a6ffc758dcbbd7f23226804d999d473e9fd95d70ace6bc61190ae0f15f619c381f1e541a4f9945003fad676e5c9f3aee649  glassine-handwriting-chars-de-1.tar.gz
 "

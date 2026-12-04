@@ -1,14 +1,14 @@
 # Maintainer: Moritz Meißelbach <moritz@glassine.org>
-# The Home screen, from GlassineOS/home: pages of widgets on a grid that fills the window,
-# drawn with GlassineOS/ui at the size of the interface (its size API; its content rule
-# says a tap's answer is a page: glassine-ui 1.5.0), and the sandboxed Lua widget runtime
+# The Home screen, from GlassineOS/home: pages of widgets in the shared fluid layout and its
+# arranging (glassine-ui 1.6.0, glassine-ui-flex.h), drawn with GlassineOS/ui at the size of
+# the interface, and the sandboxed Lua widget runtime
 # (glassine-home-run). The session (glassine-shell) starts it as the home app (app_id
 # glassine-home) and keeps it in sway's scratchpad.
 pkgname=glassine-home
 pkgver=0_git20261204
-# GlassineOS/home main (book covers, widget modules)
-_commit=2c3b61d6778b461eef55cbb90976f18dec7ff13f
-pkgrel=1
+# GlassineOS/home main (fluid layout and arranging, book covers, widget modules)
+_commit=b45aeabc08e8d819d9a2f8d5c314b9867857e66f
+pkgrel=2
 pkgdesc="GlassineOS Home screen and its widget runtime"
 url="https://github.com/GlassineOS/home"
 subpackages="$pkgname-dev $pkgname-thumbnailers"
@@ -17,7 +17,7 @@ license="GPL-2.0-or-later"
 makedepends="
 	cairo-dev
 	gdk-pixbuf-dev
-	glassine-ui-dev>=1.5.0
+	glassine-ui-dev>=1.6.0
 	glib-dev
 	librsvg-dev
 	libjpeg-turbo-dev
@@ -69,5 +69,5 @@ thumbnailers() {
 	amove usr/bin/glassine-epub-thumbnailer usr/bin/glassine-pdf-thumbnailer usr/share/thumbnailers
 }
 sha512sums="
-90686d294b763b3f6050cc40c21b9e750e05c18c58ce4655f0b0e3a603bdbd03464b417177419733463971753e3af907854e58a8e1f9dfab30cd7ed907327659  home-2c3b61d6778b461eef55cbb90976f18dec7ff13f.tar.gz
+20e9846fd8d768bcef970ab7ea1e37478fd67bba58c32d336dab46089b0b7e121625bbd31e785e070dad65ccfe3669012f50894d4dad77e1b89b3c1ca70ea1f6  home-b45aeabc08e8d819d9a2f8d5c314b9867857e66f.tar.gz
 "

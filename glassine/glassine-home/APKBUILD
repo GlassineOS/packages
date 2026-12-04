@@ -6,11 +6,12 @@
 # glassine-home) and keeps it in sway's scratchpad.
 pkgname=glassine-home
 pkgver=0_git20261204
-# GlassineOS/home main
-_commit=85ce27ef346db74e2be89967e576fe8b806b7de5
-pkgrel=0
+# GlassineOS/home PR 16 (book covers from the system's thumbnailers, on the widget modules)
+_commit=6a3aa6f79ac8b83b9252c29c301759e146da2ef3
+pkgrel=1
 pkgdesc="GlassineOS Home screen and its widget runtime"
 url="https://github.com/GlassineOS/home"
+subpackages="$pkgname-dev $pkgname-thumbnailers"
 arch="all"
 license="GPL-2.0-or-later"
 makedepends="
@@ -19,7 +20,9 @@ makedepends="
 	glassine-ui-dev>=1.5.0
 	glib-dev
 	librsvg-dev
+	libjpeg-turbo-dev
 	libxkbcommon-dev
+	libzip-dev
 	linux-headers
 	lua5.4-dev
 	pango-dev
@@ -31,6 +34,8 @@ checkdepends="
 	adwaita-icon-theme
 	font-dejavu
 	font-eb-garamond
+	poppler-utils
+	shared-mime-info
 	"
 source="home-$_commit.tar.gz::$url/archive/$_commit.tar.gz"
 builddir="$srcdir/home-$_commit"
@@ -44,8 +49,25 @@ check() {
 }
 
 package() {
-	make UI_SYSTEM=1 DESTDIR="$pkgdir" PREFIX=/usr install
+	make UI_SYSTEM=1 DESTDIR="$pkgdir" PREFIX=/usr install install-thumbnailers
+}
+
+# The widget module interface for packages that bring their own modules (a package installs its
+# module under /usr/lib/glassine-home/modules, root-owned and not group- or world-writable).
+dev() {
+	default_dev
+	pkgdesc="Widget module header and pkg-config file for glassine-home"
+	depends=""
+}
+
+# Home asks the system's thumbnailer for a book's cover (confined, no network); these are the
+# ones for EPUB and PDF. shared-mime-info maps a file name to its type; poppler-utils is pdftoppm.
+thumbnailers() {
+	pkgdesc="EPUB and PDF thumbnailers for the Home screen's book covers"
+	depends="poppler-utils shared-mime-info"
+	install_if="$pkgname=$pkgver-r$pkgrel"
+	amove usr/bin/glassine-epub-thumbnailer usr/bin/glassine-pdf-thumbnailer usr/share/thumbnailers
 }
 sha512sums="
-db3789dff0bd89e25016a2c2f48b655ad67789c5ae3bd9f35d46e1f939b8ae16293f29557a2b4da8bc7ead6e219209251b2ee6c6109413a1b0831f940c469e6d  home-85ce27ef346db74e2be89967e576fe8b806b7de5.tar.gz
+d9c76abb347338520394c24d0396d56481a613a73d73842ba9e0f6f06388dd7e828bcc9798e5048affc3750d2d0362aaa35501ffbddbff056ba8d3591e047082  home-6a3aa6f79ac8b83b9252c29c301759e146da2ef3.tar.gz
 "

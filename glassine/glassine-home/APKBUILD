@@ -7,8 +7,8 @@
 pkgname=glassine-home
 pkgver=0_git20261205
 # GlassineOS/home main (Settings opened by org.glassine.Settings; Arrange resizes by dragging the gap, exits on SIGTERM, fluid layout)
-_commit=37cc88a89e113cd00f3e721a0863463b7cbe3954
-pkgrel=1
+_commit=f6897408d9bff78697838b9da4750ae2d713bb9a
+pkgrel=2
 pkgdesc="GlassineOS Home screen and its widget runtime"
 url="https://github.com/GlassineOS/home"
 subpackages="$pkgname-dev $pkgname-thumbnailers"
@@ -72,5 +72,5 @@ thumbnailers() {
 	amove usr/bin/glassine-epub-thumbnailer usr/bin/glassine-pdf-thumbnailer usr/share/thumbnailers
 }
 sha512sums="
-e1412516ca0bdf2ab1b609cf860fdfbb78b3fb4432039b16a46e27a771ba121b4d5f0bd1334ddb801d5694e3c087c966ff8183ba5cf28ecd5d021ce6534e24c2  home-37cc88a89e113cd00f3e721a0863463b7cbe3954.tar.gz
+31d10cb1168af9e126d6357e80080760524ab1b6e6cb63a3438cb1cff19d6f5b12971916bdece51503d015ce63a50dc41b3c4d3282810147e0bc2c663e810475  home-f6897408d9bff78697838b9da4750ae2d713bb9a.tar.gz
 "

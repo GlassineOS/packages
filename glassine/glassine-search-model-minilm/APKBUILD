@@ -1,0 +1,40 @@
+# Maintainer: Moritz Meißelbach <moritz@glassine.org>
+# The embedding model of the system search service (glassine-search): Sentence
+# Transformers paraphrase-multilingual-MiniLM-L12-v2 (Apache-2.0, 50+ languages, 384
+# dimensions), as the int8 ONNX file its authors publish (onnx/model_qint8_arm64.onnx) and
+# its tokenizer, at one pinned Hugging Face revision. The service finds it under
+# /usr/share/glassine/search/models/<id>/ by the model.json manifest (written in
+# GlassineOS/search, glassine_search/model.py; the field values are those of its
+# glassine_search/models.json, with the sizes and hashes of these files). Weights are
+# downloaded from Hugging Face at build time and not kept in this repository. The service
+# does not depend on this package: models are optional.
+pkgname=glassine-search-model-minilm
+pkgver=1
+# the model generation is 1 (model.json); this revision pins the files
+_rev=e8f8c211226b894fcb81acc59f3b34ba3efd5f42
+_id=paraphrase-multilingual-MiniLM-L12-v2-int8
+pkgrel=0
+pkgdesc="Multilingual MiniLM-L12-v2 (int8 ONNX) for the GlassineOS search service"
+url="https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+arch="noarch"
+license="Apache-2.0"
+options="!check" # data only; GlassineOS/search checks the model against its recorded en/de set
+_hf="$url/resolve/$_rev"
+source="
+	model.json
+	model.int8-$_rev.onnx::$_hf/onnx/model_qint8_arm64.onnx
+	tokenizer-$_rev.json::$_hf/tokenizer.json
+	"
+builddir="$srcdir"
+
+package() {
+	local d="$pkgdir/usr/share/glassine/search/models/$_id"
+	install -Dm644 "$srcdir/model.json" "$d/model.json"
+	install -Dm644 "$srcdir/model.int8-$_rev.onnx" "$d/model.int8.onnx"
+	install -Dm644 "$srcdir/tokenizer-$_rev.json" "$d/tokenizer.json"
+}
+sha512sums="
+39b523a5329a781ef6f65158f839ff2cc35a902410bad32b94e29d0b012ba64f56914098014eb36fc6390900814e9cade73d0d4ad4d058e9c1a55bd741f1f976  model.json
+962c983a31c58b46d8037dcd2ae10add8a37459211ff94017050ca2b91eb5d40f4a3bd4b7b0693de24a6e6227f66dd3c90962e6454a6213bf0e6c283aa639306  model.int8-e8f8c211226b894fcb81acc59f3b34ba3efd5f42.onnx
+667c829162f26c89e8c8d0a64a3ef2cf8ef82a4ace41f62ae9124f0ef396c849ce16fe517b8a71fe985daf43e6e37c48f9e3db053375afd468991b745e77c12d  tokenizer-e8f8c211226b894fcb81acc59f3b34ba3efd5f42.json
+"

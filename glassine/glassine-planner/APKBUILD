@@ -5,10 +5,14 @@
 # Installs the program, its desktop entry (the launcher's "Planner") and the handwriting fonts
 # it shows outside entries in (Patrick Hand, Itim; SIL OFL 1.1). With the pim account service
 # on the session bus its entries are the person's store's (over gio); else its own file.
+# The journal's Ask talks to the system search service (org.glassine.Search1, package
+# glassine-search, with a model such as glassine-search-model-minilm) over the session bus;
+# that is optional on purpose, so it is not in depends: without the service Ask says it is
+# missing and the planner works as before. Install glassine-search to get it.
 pkgname=glassine-planner
-pkgver=0_git20261204
+pkgver=0_git20261205
 # GlassineOS/planner main
-_commit=b2909bb850f4024b1880d6f65ea1d823701ab49b
+_commit=46e0635801eef965cc300bb9e28ef910383566ea
 pkgrel=0
 pkgdesc="GlassineOS planner: days, weeks and months written with the pen"
 url="https://github.com/GlassineOS/planner"
@@ -16,13 +20,13 @@ arch="all"
 license="GPL-2.0-or-later"
 # the region display (Set in Autograph) needs the client library and service of r16;
 # wrapped lines are spaced by ui_text_wrap and templates use the shared fluid layout of
-# glassine-ui 1.6.0; outside entries' times name their zones (tzdata); the store client is
-# gio's (glib)
-depends="glassine-handwriting-service>=0_git20261119-r16 glassine-handwriting-libs>=0_git20261119-r16 glassine-ui>=1.6.0 glib tzdata"
+# glassine-ui 1.7.0 (the gap between two neighbours resizes them, flex API 2); outside entries'
+# times name their zones (tzdata); the store client and the search client are gio's (glib)
+depends="glassine-handwriting-service>=0_git20261119-r16 glassine-handwriting-libs>=0_git20261119-r16 glassine-ui>=1.7.0 glib tzdata"
 makedepends="
 	cairo-dev
 	glassine-handwriting-dev>=0_git20261119-r16
-	glassine-ui-dev>=1.6.0
+	glassine-ui-dev>=1.7.0
 	glib-dev
 	librsvg-dev
 	libxkbcommon-dev
@@ -52,5 +56,5 @@ package() {
 	make UI_SYSTEM=1 DESTDIR="$pkgdir" PREFIX=/usr install
 }
 sha512sums="
-2651fa60aef497ebff849c3a565f114374a42ca6ee000c6dabcb3b2c6e80252ae91aee7d97a4afc8cfe5155c3cdc0928b9a0d90ced55361df28305a89d5d7c59  planner-b2909bb850f4024b1880d6f65ea1d823701ab49b.tar.gz
+1614f0e294a745232f23820ae06d9c6c20936a30d8f71b5c3193ec55cf8497db43b7478f331959243d6c08ebd606cc7982711b05d80b2ce9ee1880088966c2e5  planner-46e0635801eef965cc300bb9e28ef910383566ea.tar.gz
 "

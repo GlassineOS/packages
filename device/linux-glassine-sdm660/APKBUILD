@@ -52,7 +52,7 @@ prepare() {
 	done
 	# Landlock (Home's sandboxed thumbnailer): built in, and in the LSM list
 	grep -qx 'CONFIG_SECURITY_LANDLOCK=y' .output/.config || { error "Landlock is not enabled"; missing=1; }
-	grep -qE '^CONFIG_LSM=".*(^|,)landlock(,|")' .output/.config || { error "landlock is not in CONFIG_LSM"; missing=1; }
+	grep -qE '^CONFIG_LSM="([^"]*,)?landlock[,"]' .output/.config || { error "landlock is not in CONFIG_LSM"; missing=1; }
 	return $missing
 }
 

@@ -40,6 +40,8 @@ jobs:
       - run: docker run --rm -v "$PWD:/src:ro" alpine:3.24 sh /src/scripts/test-retain.sh
       - run: sh scripts/test-changed.sh
       - run: sh scripts/test-unpublished.sh
+      # the post-upgrade scripts that carry an app's state to its new desktop id
+      - run: docker run --rm -v "$PWD:/src:ro" alpine:3.24 sh /src/scripts/test-app-id-carry-over.sh
   build:
     if: github.ref != 'refs/heads/main' || github.event_name != 'push' || github.event.repository.private
     strategy:

@@ -1,13 +1,17 @@
 # Maintainer: Moritz Meißelbach <4208996+Biont@users.noreply.github.com>
 # Kernel for Qualcomm SDM660-family devices, from GlassineOS/linux.
-# Flavor "sdm660": sdm660_defconfig + the device config fragments below.
+# Flavor "sdm660": sdm660_defconfig + the config fragments below (GlassineOS policy,
+# then the board's drivers), the same set the images build uses.
 pkgname=linux-glassine-sdm660
-pkgver=7.2.3
-# GlassineOS/linux, branch glassine/sdm660-7.2
-_commit=bc1a6b59293c6a091b5ea117e78b80bbba36d536
-pkgrel=1
+pkgver=7.3.0
+# GlassineOS/linux, branch glassine/sdm660-7.3 (6cdd213b5e4f) + the seven kexec-adopt
+# patches of linux#13 (branch kexec-rpm-adopt): the kernel the Note Air runs as its
+# daily since 2026-12-05. PROVISIONAL: this pins the head of linux#13; repin to the
+# merge commit once it is merged.
+_commit=f55a0b7a01bbe4d2268095830b62c84a2a580612
+pkgrel=0
 _flavor=sdm660
-_fragments="onyx-noteair.config"
+_fragments="glassine.config onyx-noteair.config"
 _dtbs="qcom/sdm636-onyx-noteair.dtb"
 pkgdesc="Linux kernel for Qualcomm SDM660-family devices (GlassineOS)"
 url="https://github.com/GlassineOS/linux"
@@ -25,18 +29,30 @@ _make() {
 prepare() {
 	default_prepare
 	_make sdm660_defconfig $_fragments
+	# what the images build sets over the source's configuration (stages/kernel-sdm660/
+	# build.config): no per-build module signing key, so a rebuild gives the same modules
+	cat >> .output/.config <<-EOF
+	# CONFIG_MODULE_SIG_ALL is not set
+	CONFIG_MODULE_SIG_KEY=""
+	EOF
 	# the package release and flavor name the module directory
 	sed -i "s|^CONFIG_LOCALVERSION=.*|CONFIG_LOCALVERSION=\"-$pkgrel-$_flavor\"|" .output/.config
 	_make olddefconfig
-	# every fragment option must have survived (a missing dependency drops it silently)
-	local f l missing=0
+	# every fragment option must have survived (a missing dependency drops it silently);
+	# kbuild finds a fragment in kernel/configs or arch/arm64/configs
+	local f p l missing=0
 	for f in $_fragments; do
+		p="kernel/configs/$f"
+		[ -f "$p" ] || p="arch/arm64/configs/$f"
 		grep -hE '^(CONFIG_[A-Z0-9_]+=|# CONFIG_[A-Z0-9_]+ is not set)' \
-			"arch/arm64/configs/$f" | grep -v '^CONFIG_LOCALVERSION=' > "$srcdir/$f.want"
+			"$p" | grep -v '^CONFIG_LOCALVERSION=' > "$srcdir/$f.want"
 		while read -r l; do
 			grep -qxF "$l" .output/.config || { error "fragment option not applied: $l"; missing=1; }
 		done < "$srcdir/$f.want"
 	done
+	# Landlock (Home's sandboxed thumbnailer): built in, and in the LSM list
+	grep -qx 'CONFIG_SECURITY_LANDLOCK=y' .output/.config || { error "Landlock is not enabled"; missing=1; }
+	grep -qE '^CONFIG_LSM=".*(^|,)landlock(,|")' .output/.config || { error "landlock is not in CONFIG_LSM"; missing=1; }
 	return $missing
 }
 
@@ -59,5 +75,5 @@ package() {
 }
 
 sha512sums="
-be6e0696da61720b728a86615851df839eb72f950569c5b4211dfe41e046339b90c993122fc99c01345c9f20c76a02d45907a89dc23b168493884b7289b49552  linux-bc1a6b59293c6a091b5ea117e78b80bbba36d536.tar.gz
+abaf6e630b4b17396a643f85346292d8894b8e39a42622dff73c87bf8a30bd661595c0546a172d1d0702b30bb68c04c93b539e6b4db99a2fb1a59af710500a86  linux-f55a0b7a01bbe4d2268095830b62c84a2a580612.tar.gz
 "

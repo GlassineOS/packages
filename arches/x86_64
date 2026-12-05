@@ -1,5 +1,5 @@
 # The recipes published for x86_64 (scripts/changed.sh --arch x86_64): what the PC
-# stages of GlassineOS/images (glassine-common, device-uefi-pc) install from this
+# stages of GlassineOS/images (glassine-common, desktop, device-uefi-pc) install from this
 # repository, and gspl-encode (a splash writer for PCs and the images' builds). Everything
 # else here is for the Note Air, which is aarch64; aarch64 has
 # no list and builds every recipe whose arch= allows it.
@@ -8,3 +8,9 @@ glassine/glassine-deploy
 glassine/glassine-reboot
 glassine/gspl-encode
 glassine/glassine-pim
+forks/sway-glassine
+forks/wvkbd-glassine
+glassine/glassine-ui
+glassine/glassine-handwriting
+glassine/glassine-handwriting-model
+glassine/glassine-predict-model

@@ -9,9 +9,10 @@ It is published for two architectures, each a directory below that URL:
 
 - `aarch64`: every recipe whose `arch=` allows it (the Note Air and everything on it);
 - `x86_64`: only the recipes listed in `arches/x86_64`, which are what the PC stages of
-  GlassineOS/images (`glassine-common`, `device-uefi-pc`) install from here
-  (`glassine-keys`, `glassine-deploy`, `glassine-reboot`). PCs take everything else,
-  Mesa included, from Alpine.
+  GlassineOS/images (`glassine-common`, `desktop`, `device-uefi-pc`) install from here
+  (`glassine-keys`, `glassine-deploy`, `glassine-reboot`, the desktop: `sway-glassine`,
+  `glassine-ui`, `wvkbd-glassine`, handwriting and the
+  models). PCs take everything else, Mesa included, from Alpine.
 
 Recipes for the Note Air's hardware (`forks/mesa`, `glassine-epdd`, `glassine-slot`,
 `qrtr-diag-sink`, `device-onyx-noteair`, `linux-glassine-sdm660`,

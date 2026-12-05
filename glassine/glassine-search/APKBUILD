@@ -1,0 +1,70 @@
+# Maintainer: Moritz Meißelbach <moritz@glassine.org>
+# The system search service, from GlassineOS/search (spec 001): session-bus name
+# org.glassine.Search1, D-Bus activatable, which turns apps' documents into vectors and
+# compares them so no app carries a model, and `glassine-search` for the person's own
+# collections. It keeps vectors, ids and metadata, never the text. It reads its model from
+# /usr/share/glassine/search/models (a model is a package of its own, e.g.
+# glassine-search-model-minilm); without one every call that needs it answers
+# ModelUnavailable, so models are not a dependency. Only the service (glassine_search) is
+# installed; the repository's documentation-site tools (glassine_docs, glassine-docs) are not.
+# py3-tokenizers is not in Alpine v3.24 (only in edge/testing): it must come from this
+# repository or the service cannot embed.
+pkgname=glassine-search
+pkgver=0_git20261205
+# GlassineOS/search main
+_commit=27fd8ece8d4a12001e443a90ff931813230f8510
+pkgrel=0
+pkgdesc="GlassineOS system semantic search service (org.glassine.Search1)"
+url="https://github.com/GlassineOS/search"
+arch="noarch"
+license="GPL-2.0-or-later"
+depends="
+	dbus
+	py3-jeepney
+	py3-numpy
+	py3-onnxruntime
+	py3-tokenizers
+	python3
+	"
+makedepends="
+	py3-gpep517
+	py3-setuptools
+	py3-wheel
+	"
+# the service's tests use a synthetic model and a private session bus; those that need the
+# real model or onnx are skipped
+checkdepends="
+	dbus
+	py3-pytest
+	"
+source="search-$_commit.tar.gz::$url/archive/$_commit.tar.gz"
+builddir="$srcdir/search-$_commit"
+
+build() {
+	gpep517 build-wheel --wheel-dir .dist --output-fd 3 3>&1 >&2
+}
+
+# Two tests are left out: the 10,000-document one asserts wall-clock time and commits 10,000
+# rows to disk (minutes on a build container's overlay), and the model-upgrade one compares the
+# order of two documents with equal score, which numpy's top-k leaves open (it passes on the
+# upstream CI's numpy, not on Alpine's). Both run in GlassineOS/search's CI.
+check() {
+	python3 -m pytest -q tests/test_search_bus.py tests/test_search_engine.py tests/test_search_parts.py \
+		--deselect tests/test_search_engine.py::test_a_collection_of_ten_thousand_documents_answers_fast_and_is_small \
+		--deselect tests/test_search_engine.py::test_model_upgrade_rereads_in_the_background
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+	# the documentation tools of the same wheel are not part of the service
+	rm -rf "$pkgdir"/usr/bin/glassine-docs "$pkgdir"/usr/lib/python3*/site-packages/glassine_docs
+	# D-Bus activation: the bus starts the service on the first call; it exits when idle
+	install -Dm644 data/org.glassine.Search1.service \
+		"$pkgdir"/usr/share/dbus-1/services/org.glassine.Search1.service
+	install -Dm644 data/glassine-search.service \
+		"$pkgdir"/usr/lib/systemd/user/glassine-search.service
+	install -dm755 "$pkgdir"/usr/share/glassine/search/models
+}
+sha512sums="
+1f3e98eef58f61143cc8dfee1f933ef18681146b2db823d9e04372630e65b2372e124e04271ba2644ae38fcfcbf0787573d7194725bb1777c5ec523852b52ecc  search-27fd8ece8d4a12001e443a90ff931813230f8510.tar.gz
+"

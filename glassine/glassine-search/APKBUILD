@@ -12,8 +12,8 @@
 pkgname=glassine-search
 pkgver=0_git20261205
 # GlassineOS/search main
-_commit=427cc4e20194d39966a7016fcb20f036e62a9bd7
-pkgrel=1
+_commit=a7423f0048f3b75694dbfe14db47d817970d4696
+pkgrel=2
 pkgdesc="GlassineOS system semantic search service (org.glassine.Search1)"
 url="https://github.com/GlassineOS/search"
 arch="noarch"
@@ -58,8 +58,11 @@ package() {
 		"$pkgdir"/usr/share/dbus-1/services/org.glassine.Search1.service
 	install -Dm644 data/glassine-search.service \
 		"$pkgdir"/usr/lib/systemd/user/glassine-search.service
+	# the app id of the glassine-search command (the launch helper takes only installed ids)
+	install -Dm644 data/org.glassine.SearchCli.desktop \
+		"$pkgdir"/usr/share/applications/org.glassine.SearchCli.desktop
 	install -dm755 "$pkgdir"/usr/share/glassine/search/models
 }
 sha512sums="
-6385136be35ebc40205f05287bcc21223dfa34b9b044640acd9bf5ee5a5eab204f95707edd4059af054627b367c98ac0674628fa4e192da288c8fba6c9e7bd05  search-427cc4e20194d39966a7016fcb20f036e62a9bd7.tar.gz
+41bec0c177b5188a4c7c54494f99db677a67ff4942718954659f5b7b9d1a055633e4e43856b145379ddb869b2a7acd7255cef51b87a97253650127a577ab277b  search-a7423f0048f3b75694dbfe14db47d817970d4696.tar.gz
 "

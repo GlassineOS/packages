@@ -12,12 +12,13 @@
 pkgname=glassine-planner
 pkgver=0_git20261205
 # GlassineOS/planner main
-_commit=e94add72590ca1b70891fdbf509081a7fb8e4572
-pkgrel=3
+_commit=dcd74a33a7a0701eba57264593973d1ece1c0727
+pkgrel=4
 pkgdesc="GlassineOS planner: days, weeks and months written with the pen"
 url="https://github.com/GlassineOS/planner"
 arch="all"
 license="GPL-2.0-or-later"
+# the planner's Home widgets (spec 004) are Home modules built against glassine-home-dev's module.h;
 # the region display (Set in Autograph) needs the client library and service of r16;
 # wrapped lines are spaced by ui_text_wrap and templates use the shared fluid layout of
 # glassine-ui 1.7.0 (the gap between two neighbours resizes them, flex API 2); outside entries'
@@ -26,6 +27,7 @@ depends="glassine-handwriting-service>=0_git20261119-r16 glassine-handwriting-li
 makedepends="
 	cairo-dev
 	glassine-handwriting-dev>=0_git20261119-r16
+	glassine-home-dev
 	glassine-ui-dev>=1.7.0
 	glib-dev
 	librsvg-dev
@@ -57,5 +59,5 @@ package() {
 	make UI_SYSTEM=1 DESTDIR="$pkgdir" PREFIX=/usr install
 }
 sha512sums="
-d5f086f862006f71cd906463ed5439f4e33f79a3ce003348842555013a32d5b6faf20aaa6a8e666aad8a2f7702ad12e890939465a58cf0bdcb3bf631175ca338  planner-e94add72590ca1b70891fdbf509081a7fb8e4572.tar.gz
+cbea24bef69d4923589e6e998e16eea6e17d0ff11a679a6ba7b6d9e09cf9e641cbbb643f382ab75c27c6bdc68f402a829bceeb4d33d3329593b745420506b4a0  planner-dcd74a33a7a0701eba57264593973d1ece1c0727.tar.gz
 "

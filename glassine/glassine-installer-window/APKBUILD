@@ -1,0 +1,34 @@
+# Maintainer: Moritz Meißelbach <moritz@glassine.org>
+# The installer's window for the live session of the installer drive (GlassineOS/installer,
+# specs/006-installer-window): glassine-install-window (GTK 3 and WebKitGTK, the installer's
+# screens from local files) and glassine-install-helper (root; runs glassine-install for the
+# window, through doas). The screens themselves (web/, with the core as wasm) are built by the
+# drive's image build and carried on the drive: wasm-bindgen's version has to match the
+# one the pages were built with, and Alpine's is older.
+pkgname=glassine-installer-window
+pkgver=0.1.0
+_commit=1c7d9f75842042bd445e22a0f240c42d49cf274b
+pkgrel=0
+pkgdesc="GlassineOS installer window: the installer's screens in a WebKitGTK window"
+url="https://github.com/GlassineOS/installer"
+arch="x86_64"
+license="GPL-2.0-or-later"
+depends="py3-gobject3 webkit2gtk-4.1 doas python3"
+options="!check" # the helper's tests run in the installer's CI (make test)
+source="installer-$_commit.tar.gz::$url/archive/$_commit.tar.gz"
+builddir="$srcdir/installer-$_commit"
+
+build() {
+	python3 -m py_compile window/glassine-install-window window/glassine-install-helper
+}
+
+package() {
+	install -Dm755 window/glassine-install-window "$pkgdir"/usr/bin/glassine-install-window
+	install -Dm755 window/glassine-install-helper "$pkgdir"/usr/sbin/glassine-install-helper
+	install -Dm644 window/automation.js "$pkgdir"/usr/share/glassine-installer/automation.js
+	install -Dm644 window/org.glassine.Installer.desktop "$pkgdir"/usr/share/applications/org.glassine.Installer.desktop
+}
+
+sha512sums="
+c25d10b73b5ef021d2fe35b29f935c7763425a54b648d665ae90b2bfa9be85dd5f270731cf0ca329cfb57808b253b5349f777950b026a6a003368b198acb419f  installer-1c7d9f75842042bd445e22a0f240c42d49cf274b.tar.gz
+"

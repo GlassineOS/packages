@@ -12,8 +12,8 @@
 pkgname=glassine-planner
 pkgver=0_git20261205
 # GlassineOS/planner main
-_commit=5f7dd691e1449224095f6de6d2ff6b9e4cebb1a5
-pkgrel=6
+_commit=9c20266063108aed473aba90626184c4ed1f1494
+pkgrel=7
 pkgdesc="GlassineOS planner: days, weeks and months written with the pen"
 url="https://github.com/GlassineOS/planner"
 arch="all"
@@ -59,5 +59,5 @@ package() {
 	make UI_SYSTEM=1 DESTDIR="$pkgdir" PREFIX=/usr install
 }
 sha512sums="
-07f9d7fb5110a6ee950ff7dd2c178591d33c6146bda509d078f3ff640774a7275ab87d0ea40db4750f1ad3087cd105873afe5e2b091bf93d92b03db831cfcc87  planner-5f7dd691e1449224095f6de6d2ff6b9e4cebb1a5.tar.gz
+c7d194111ea2cbc208fea52ca825827c27cd6a580ea28e51b394c4e4ca623dfdd07cabe6ad6f59f6b22c26df281ba1675bace9c4a0e58d99409d73405e182b48  planner-9c20266063108aed473aba90626184c4ed1f1494.tar.gz
 "

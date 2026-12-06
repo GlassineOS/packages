@@ -5,9 +5,9 @@
 # /etc/glassine/epd.conf, which the device package provides, with the waveform path in
 # it. No waveform is in any package: the device's own is read at run time.
 pkgname=glassine-epdd
-pkgver=0_git20261206
+pkgver=0_git20261207
 # GlassineOS/epd main
-_commit=0c96b71f419c2ed8a090f1876bae721d13971bef
+_commit=346bf0ef9e73fea958ad89d08c13eb768023a703
 pkgrel=0
 pkgdesc="GlassineOS e-ink panel daemon (recovery, static) and boot splash"
 url="https://github.com/GlassineOS/epd"
@@ -50,5 +50,5 @@ desktop() {
 }
 
 sha512sums="
-46b391164a8b643d803090e641149b902ec50a0f0d61de96455899ebe15bb167ab39e34873869b2e9d1d6afc2eb55153094654e813d480b917cbc2daf9039f57  epd-0c96b71f419c2ed8a090f1876bae721d13971bef.tar.gz
+a433b33b523d6b478646d69ae87b5ce2615e6df4189045150763c829313686c38f05657c5d5affb51fd1ffb20ce6788070fa188d16fae4c8e6dcd5523b3607c5  epd-346bf0ef9e73fea958ad89d08c13eb768023a703.tar.gz
 "

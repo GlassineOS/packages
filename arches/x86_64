@@ -16,3 +16,5 @@ glassine/glassine-handwriting-model
 glassine/glassine-home
 glassine/glassine-shell
 glassine/glassine-installer-window
+glassine/glassine-predict-judge
+glassine/glassine-predict-model

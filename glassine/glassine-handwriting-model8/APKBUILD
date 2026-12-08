@@ -1,0 +1,57 @@
+# Maintainer: Moritz Meißelbach <moritz@glassine.org>
+# Handwriting base model 8 of glassine-handwriting: the same 129 characters as model 7 (model 5's
+# 82 plus the German letters, quotation marks, euro sign and the accented letters of French,
+# Spanish and other Latin scripts), trained on ink from a style generator in place of most of
+# model 7's font-rendered lines, with real handwritten punctuation and symbol shapes in them.
+# Installed in a directory of its own, /usr/share/glassine/handwriting-model-8/, so it changes
+# nothing until the recognizer's setting names that directory. To read with it, in
+# ~/.config/glassine/handwriting.conf:
+#   models = /usr/share/glassine/handwriting-model-8
+# and to go back, remove the line. Adaptations made with it are kept apart from the other
+# models' (docs/recognizer.md, Base models). Model 8 is ghm version 2.
+# Layout: one ink model, read for every language. en/ holds the weights (recognizer.ghm) and the
+# English character model; de/ is a link to the German character model of glassine-handwriting-chars-de
+# (a directory with only a character model is a layer of the base model in use, docs/recognizer.md,
+# Several languages), so the weights are installed once. German reading needs glassine-handwriting
+# with the readable-language rule (contract 1.17) and the readable-language list (1.18).
+# NON-COMMERCIAL: the model was trained on the BRUSH dataset (Kotani, Tellex and Tompkin,
+# "Generating Handwriting via Decoupled Style Descriptors", ECCV 2020), used with the
+# dataset authors' permission for non-commercial use, and carries those terms (its LICENSES
+# file). So it is a package of its own, never part of the GPL glassine-handwriting-model.
+# The model is trained by hand and published as the release asset model-8 of
+# GlassineOS/handwriting (models/README.md); its README has the recipe, data and results. It
+# PASSED its final test (the rule written for it, on all six sets) and the model check
+# (make check-model with the conversion reference); no override.
+# Licences: the model LicenseRef-BRUSH-NonCommercial (non-commercial use only, LICENSES), its
+# README and LICENSES and the English character model GPL-2.0-or-later, prompts.txt CC0-1.0.
+pkgname=glassine-handwriting-model8
+pkgver=8
+pkgrel=0
+_chars_en=1
+# the release tags: the version, and -rN when a release was published again under a
+# new tag (GlassineOS/handwriting models/README.md); model 8 is the first publication
+_tag=model-$pkgver
+_chars_tag=chars-en-$_chars_en-r2
+pkgdesc="Handwriting model 8 of GlassineOS (English, German; non-commercial use only)"
+url="https://github.com/GlassineOS/handwriting"
+arch="noarch"
+license="LicenseRef-BRUSH-NonCommercial AND GPL-2.0-or-later AND CC0-1.0"
+depends="glassine-handwriting>=0_git20261204 glassine-handwriting-chars-de"
+options="!check" # a release is checked against the recognizer (make check-model) before it is published
+source="glassine-handwriting-model-$pkgver.tar.gz::$url/releases/download/$_tag/glassine-handwriting-model-$pkgver.tar.gz
+	glassine-handwriting-chars-en-$_chars_en.tar.gz::$url/releases/download/$_chars_tag/glassine-handwriting-chars-en-$_chars_en.tar.gz
+	"
+builddir="$srcdir"
+
+package() {
+	local d="$pkgdir"/usr/share/glassine/handwriting-model-$pkgver
+	install -Dm644 "$srcdir/glassine-handwriting-model-$pkgver"/* -t "$d"/en/
+	install -Dm644 "$srcdir/glassine-handwriting-chars-en-$_chars_en"/* -t "$d"/en/
+	# the German character model, once, from its own package
+	ln -s /usr/share/glassine/handwriting/de "$d"/de
+}
+
+sha512sums="
+5aaf74e252db802ccacb55ac2aec92eebb9f2c8fa404bf1ae28c506f5b3bb3ce12d2587f0ca798ae97c9d46c84efabf80e719be8c01d5adc5cf130d4024f8b7a  glassine-handwriting-model-8.tar.gz
+6b332f956b6760992fdf7b2b5267700e8bf97f1517c8e1404ddebdc542d8fc0917bc3c817a8a0519b6e3af90f7661c2a9a95b98eba528a3a13a467893e7ac4e5  glassine-handwriting-chars-en-1.tar.gz
+"

@@ -6,8 +6,8 @@
 # drive's image build and carried on the drive: wasm-bindgen's version has to match the
 # one the pages were built with, and Alpine's is older.
 pkgname=glassine-installer-window
-pkgver=0.1.0
-_commit=1c7d9f75842042bd445e22a0f240c42d49cf274b
+pkgver=0.1.1
+_commit=419eef9c5a4288e132c9c50b0d6b3ce29b2a8549
 pkgrel=0
 pkgdesc="GlassineOS installer window: the installer's screens in a WebKitGTK window"
 url="https://github.com/GlassineOS/installer"
@@ -30,5 +30,5 @@ package() {
 }
 
 sha512sums="
-c25d10b73b5ef021d2fe35b29f935c7763425a54b648d665ae90b2bfa9be85dd5f270731cf0ca329cfb57808b253b5349f777950b026a6a003368b198acb419f  installer-1c7d9f75842042bd445e22a0f240c42d49cf274b.tar.gz
+6ec94d6455eb83d551111558197afa0632ca449beeaf1a80690e4da271b6a6dd9f4d2dbceb8167320a62cab6537fc5cd53b3e9baf7b2fcc270228da7b4ec775e  installer-419eef9c5a4288e132c9c50b0d6b3ce29b2a8549.tar.gz
 "

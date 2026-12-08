@@ -68,6 +68,10 @@
 # read it), the loader record's region table is checked in one awk pass, and
 # status --no-restart (used by the shutdown switch and the boot-success step) leaves
 # out the restart decision (boot#102, 013).
+# 0.14.0 (boot#118, #119, #120): glassine-bootimg's block-list hand-off (HANDOFF=blocklist,
+# boot's docs/blocklist.md): the candidate's image as a file on userdata, named by a record
+# in the default slot, and the loader's trial request; needs python3 (lib/glassine-blocklist,
+# which the image already carries) and, in board.conf, BOOT_FORM=raw and BLOCKLIST_*.
 # glassine-bootimg (a subpackage, same source): kernel updates in the deployments
 # layout (install, reboot-test, accept, rollback, the verdict at boot by the
 # glassine-bootimg-promote service), with the board's hand-off from
@@ -78,9 +82,9 @@
 # (bootpart-test) and the block-list tool need python3, which this package doesn't pull
 # in: the uefi hand-off is shell only.
 pkgname=glassine-deploy
-pkgver=0.13.0
+pkgver=0.14.0
 # GlassineOS/boot main
-_commit=e7620ab0cf2d4eb9dcd341b58bece62dc5c70669
+_commit=f037ac7b04c56698c4291e46808f255466edaa02
 pkgrel=0
 pkgdesc="GlassineOS deployments: read-only bases, tried updates, reset, hibernation"
 url="https://github.com/GlassineOS/boot"
@@ -143,5 +147,5 @@ _bootimg() {
 }
 
 sha512sums="
-e30780f5ed1d435004790bfc7344cac31f38708893adc4e0fe0c04d9f333af3f2d5b22e76e9d821838f1cab21bbf7fea01f7dc3d0282dd1198ace68fb7eff60c  boot-e7620ab0cf2d4eb9dcd341b58bece62dc5c70669.tar.gz
+9079983d8413625b07e258617c44ed4ce512b0fcfe1e6840491bc60b8a75ae4ac3a4ff3d1be7c263b941f69990ed557d02a6745a2c7ea80b39e54bcca01e5d29  boot-f037ac7b04c56698c4291e46808f255466edaa02.tar.gz
 "

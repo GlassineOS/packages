@@ -17,12 +17,12 @@
 # next start (glassine-deploy calls glassine-start-picture).
 # The glassine-zram service isn't enabled here: an image adds it to a runlevel.
 pkgname=glassine-shell
-pkgver=0_git20261206
-# GlassineOS/shell main (spec 018: the first-run setup selects the installer's language and keyboard layout; a neutral welcome text; About shows the machine's model)
-_commit=c6d62044348f7a7cfffb05858563cb3e2e28cd2d
+pkgver=0_git20261208
+# GlassineOS/shell main (PC: touch and pen map to the built-in output by display kind; rotd OUTPUT=internal, MODE=poll)
+_commit=eca4519cf3033249319e2319f1b2ba399e024eb3
 # google/fonts, as in the shell's fonts/fetch-fonts.sh
 _gf=https://raw.githubusercontent.com/google/fonts/0b58fb370093f9a9f4ff785d94405710b79de67c/ofl
-pkgrel=1
+pkgrel=0
 pkgdesc="GlassineOS e-ink desktop: shell, window model, settings, sway session"
 url="https://github.com/GlassineOS/shell"
 arch="all"
@@ -126,7 +126,7 @@ fonts() {
 }
 
 sha512sums="
-4cbec6aca0397d96731800defa983775b976d2a2abb7b5e38bfd03a100c2a4bf8208efa96c4b7e28467d705961f6b7e018518e3a6f5bf07b1ff9a450d4a6590c  shell-c6d62044348f7a7cfffb05858563cb3e2e28cd2d.tar.gz
+27c37703a83b1ffc496889838f1fb0da4757f569827ac8e1e20f31c1119ff0a218559e53d00f8044d93dad6c4147ff32d1bae0decca764d464a0696f7283aa50  shell-eca4519cf3033249319e2319f1b2ba399e024eb3.tar.gz
 f6227ae0b96a951e5282babc44864893e92d12f6dcfe8c8bd7b548ca0f239bc71fc88ad17ddb5de45fc36a38896e1dbe1075a3260562a13db733a18e820f1442  IBMPlexSans-VF.ttf
 cea00ba67a618a50f318ed0baa07085e1dffe1ab90875ed7b5295d81040a62b6d71f08b1c416d78c0ebff324676c778855ac90d595082a8eb222dc7afb31d552  IBMPlexMono-Regular.ttf
 8bc228f89d2045902e2dc71387a6bef978d6b1f27467c5419f0d405803d5037f0c157ec2dd40d95bcc5b93d9f17e59c0c00701f88a1ffb18a9050d2564cf19a2  IBMPlexMono-Medium.ttf

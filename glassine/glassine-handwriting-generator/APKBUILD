@@ -4,7 +4,8 @@
 # their style, for the recognizer adaptation's training lines (kits) and for writing in the
 # person's hand. The recognizer finds it in /usr/share/glassine/handwriting-generator/
 # (generator.ghg, the network; generator.ghq, pooled statistics for the quality steps);
-# without this package no kits are made. Needs glassine-handwriting with the kit job (6e283de).
+# without this package no kits are made. Kits need glassine-handwriting with the kit job (r9);
+# the dependency is unversioned so the package builds before or beside that release.
 # NON-COMMERCIAL: trained on the BRUSH dataset (Kotani, Tellex and Tompkin, "Generating
 # Handwriting via Decoupled Style Descriptors", ECCV 2020), used with the dataset authors'
 # permission for free, non-commercial models, and it carries those terms (its LICENSES file).
@@ -21,7 +22,7 @@ pkgdesc="Handwriting style generator of GlassineOS (non-commercial use only)"
 url="https://github.com/GlassineOS/handwriting"
 arch="noarch"
 license="LicenseRef-BRUSH-NonCommercial AND GPL-2.0-or-later"
-depends="glassine-handwriting>=0_git20261204-r9"
+depends="glassine-handwriting"
 options="!check" # the engine is checked against the reference implementation before release
 source="glassine-handwriting-generator-$pkgver.tar.gz::$url/releases/download/$_tag/glassine-handwriting-generator-$pkgver.tar.gz"
 builddir="$srcdir/glassine-handwriting-generator-$pkgver"

@@ -1,0 +1,36 @@
+# Maintainer: Moritz Meißelbach <moritz@glassine.org>
+# The handwriting style generator of glassine-handwriting (spec 010, own-style generator;
+# docs/generator.md): from a person's own handwritten samples on the device it writes new text in
+# their style, for the recognizer adaptation's training lines (kits) and for writing in the
+# person's hand. The recognizer finds it in /usr/share/glassine/handwriting-generator/
+# (generator.ghg, the network; generator.ghq, pooled statistics for the quality steps);
+# without this package no kits are made. Needs glassine-handwriting with the kit job (6e283de).
+# NON-COMMERCIAL: trained on the BRUSH dataset (Kotani, Tellex and Tompkin, "Generating
+# Handwriting via Decoupled Style Descriptors", ECCV 2020), used with the dataset authors'
+# permission for free, non-commercial models, and it carries those terms (its LICENSES file).
+# So it is a package of its own, never part of the GPL glassine-handwriting.
+# Published as the release asset generator-1 of GlassineOS/handwriting; its README has the
+# training data and the checks.
+# Licences: the generator LicenseRef-BRUSH-NonCommercial (non-commercial use only, LICENSES),
+# its README and LICENSES GPL-2.0-or-later.
+pkgname=glassine-handwriting-generator
+pkgver=1
+pkgrel=0
+_tag=generator-$pkgver
+pkgdesc="Handwriting style generator of GlassineOS (non-commercial use only)"
+url="https://github.com/GlassineOS/handwriting"
+arch="noarch"
+license="LicenseRef-BRUSH-NonCommercial AND GPL-2.0-or-later"
+depends="glassine-handwriting>=0_git20261204-r9"
+options="!check" # the engine is checked against the reference implementation before release
+source="glassine-handwriting-generator-$pkgver.tar.gz::$url/releases/download/$_tag/glassine-handwriting-generator-$pkgver.tar.gz"
+builddir="$srcdir/glassine-handwriting-generator-$pkgver"
+
+package() {
+	local d="$pkgdir"/usr/share/glassine/handwriting-generator
+	install -Dm644 generator.ghg generator.ghq README LICENSES -t "$d"/
+}
+
+sha512sums="
+69d2a1824add12f8db2ed734f60cce2cbbbf1c926454219bd9c4ca6b97ba1bdf5af5548e39d3f4b1e60a0007ed829ae5fec239f907b9d5e017dc5534c4545093  glassine-handwriting-generator-1.tar.gz
+"

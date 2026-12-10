@@ -88,10 +88,14 @@
 # 0.14.2 (boot#122): glassine-loader-mark request|can-request other:NAME, the loader's one-time
 # start of the parent's other system (loader 0.5.5 or later in the boot partition, checked
 # against /usr/share/glassine/loader/release and the region's loader; no slot or GPT write).
+# 0.14.3 (boot#123): glassine-deploy-accept re-pins the booted slot after an accepted start
+# (deploy.conf SLOT_TOOL + SLOT_PIN, e.g. b): when glassine-slot status says booted=SLOT_PIN
+# and next is the other slot, `glassine-slot set-active SLOT_PIN --successful`; no write when
+# the GPT names the slot already, none on an unhealthy, unaccepted, trial or bare start.
 pkgname=glassine-deploy
-pkgver=0.14.2
+pkgver=0.14.3
 # GlassineOS/boot main
-_commit=1eef6500ab2cde84f265c41c926fd2e139effb1d
+_commit=c02b15fe8f03785db9f63494bf320556cf0f07c2
 pkgrel=0
 pkgdesc="GlassineOS deployments: read-only bases, tried updates, reset, hibernation"
 url="https://github.com/GlassineOS/boot"
@@ -154,5 +158,5 @@ _bootimg() {
 }
 
 sha512sums="
-b26526f508d92d9d53eb4e3616383c110783b26370c71ce494c4e4b187051a133a2753745ae25c22241c3d179a2c7a3ee0c21b7abd5361d058b442d2d1c71c09  boot-1eef6500ab2cde84f265c41c926fd2e139effb1d.tar.gz
+91b3b7847bf7b7463c041bee19de417b5039c07295b44d7198d1a2f45415c59c5c419df666ac45a4df4dcdbb7befc4c0ccebcf9ff76ae8cb68ed052557313348  boot-c02b15fe8f03785db9f63494bf320556cf0f07c2.tar.gz
 "

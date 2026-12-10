@@ -22,19 +22,22 @@
 # record's raw-form writers (the healthy mark, the shutdown step): a loader is never
 # armed on a system that can't mark its starts healthy. glassine-deploy 0.8.0 brings
 # what loader 0.4 reads: the deployment list, the board's touch, parent and other keys.
+# Loader 0.5.5 takes request=other:android (the one-time start of Android, boot#122):
+# glassine-loader-mark checks this package's release file (loader=v0.5.5 or later) and that
+# the boot partition holds this loader.efi before it writes the request; glassine-deploy 0.14.2.
 pkgname=glassine-loader-onyx-noteair
-pkgver=0.5.4
+pkgver=0.5.5
 pkgrel=0
 _loader=v$pkgver
 _rel=https://github.com/GlassineOS/loader/releases/download/$_loader
 # the release's SHA256SUMS line for glassine-loader-aarch64.efi
-_loader_sha256=2a579e5f5b91cc21b35d8fa3611763fee9daa25e5a6674188e86a296ee775508
+_loader_sha256=3073842cb278d1d43776c08f33b931a0029137374586c790999e8bcdee1eba05
 pkgdesc="GlassineOS loader and default splash for the Onyx Boox Note Air's raw boot partition"
 url="https://github.com/GlassineOS/loader"
 arch="aarch64"
 # the loader is GPL-2.0-or-later and compiles in MIT and OFL-1.1 parts (NOTICES, installed)
 license="GPL-2.0-or-later AND MIT AND OFL-1.1"
-depends="glassine-deploy>=0.8.0"
+depends="glassine-deploy>=0.14.2"
 makedepends="python3"
 source="glassine-loader-aarch64-$pkgver.efi::$_rel/glassine-loader-aarch64.efi
 	gspl-encode-aarch64-$pkgver::$_rel/gspl-encode-aarch64-linux
@@ -68,8 +71,8 @@ package() {
 }
 
 sha512sums="
-3209602080087a0d03864a5f5d24cfb307e8b4f0adf0fa093dcf43d2e9605a676a5f3e63744912ae153066b015b50a92ad03b4bb26f11847094d7d8f5160a04e  glassine-loader-aarch64-0.5.4.efi
-7da7e2d9ff11bbde93c2b5a84c2e7cec98842ec37793ca86a69d30b8b8e2e15ef85a6e8a6c934da81d60ed7be22b1c60853cb918e5081aea2067b92492ebb09b  gspl-encode-aarch64-0.5.4
-aacc54d8a17e0d88d08d84eef582ab9056bc84959aae7596434826119c4efb5d749d587bcf5c47d831986b293a8f393eebee31026a7ae6b6fb27dff44734aad6  NOTICES-aarch64-0.5.4.txt
+68615d5fb50662e50fbcbc51660da2faf90b50e817d08105cb2c30bcf707c4bbb5bb2ceb9415a54aa3e4a8d6c1d94b315f0a31088162cccf272b731ea4a51527  glassine-loader-aarch64-0.5.5.efi
+96780df7941ba26dfec0684cf859665a01f9e1e5878d13714f19fea15239357a58396d0f662db515161a1aaa76433a7cf98d76a7c207fab66aa4c051f6d73529  gspl-encode-aarch64-0.5.5
+aacc54d8a17e0d88d08d84eef582ab9056bc84959aae7596434826119c4efb5d749d587bcf5c47d831986b293a8f393eebee31026a7ae6b6fb27dff44734aad6  NOTICES-aarch64-0.5.5.txt
 52a85d6c051b6188936229f12b5d19b1c3f550a6c26cfff4416a3fea0bf1d8e8c288a60e2bbec630c959b438f32b671070df4ae3de942f4d378157d66a1b4e31  splash.py
 "

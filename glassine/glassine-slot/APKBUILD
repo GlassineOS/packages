@@ -4,10 +4,13 @@
 # dual-boot device the slots are two systems; glassine-deploy-accept marks the booted
 # slot successful after a healthy boot (SLOT_TOOL in deploy.conf). Commands and exit
 # codes: boot's docs/boot.md, "Slots".
+# 0.1.1 (boot#122): with no --disk the disk node is looked up in /dev, /dev/block/<disk> and
+# /dev/block/<major>:<minor> (a recovery's ueventd has only /dev/block), a block node of the
+# parent disk's own number only; the switch of TWRP's dual-boot page runs it there.
 pkgname=glassine-slot
-pkgver=0.1.0
+pkgver=0.1.1
 # GlassineOS/boot main
-_commit=4efb1290740fa9b7fbc30c4f264317c866dbb281
+_commit=1eef6500ab2cde84f265c41c926fd2e139effb1d
 pkgrel=0
 pkgdesc="GlassineOS A/B boot slot tool (GPT slot attributes)"
 url="https://github.com/GlassineOS/boot"
@@ -33,5 +36,5 @@ package() {
 	install -Dm755 glassine-slot "$pkgdir"/usr/sbin/glassine-slot
 }
 sha512sums="
-753faf34010fee0c2d27a3fca181cee10b03f291b2adfa0e6830391a1529c9f45ff6282cf8a5ac591de00befc6b73fb0a2c3c3938e989e622cbc9513ed1b04bf  boot-4efb1290740fa9b7fbc30c4f264317c866dbb281.tar.gz
+b26526f508d92d9d53eb4e3616383c110783b26370c71ce494c4e4b187051a133a2753745ae25c22241c3d179a2c7a3ee0c21b7abd5361d058b442d2d1c71c09  boot-1eef6500ab2cde84f265c41c926fd2e139effb1d.tar.gz
 "

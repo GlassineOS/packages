@@ -15,11 +15,13 @@
 # reboot, poweroff, halt and glassine-reboot-clean before they start a shutdown (the
 # shell's shutdown screen words itself by it); poweroff and halt, as /usr/sbin/poweroff
 # and /usr/sbin/halt ahead of busybox's on PATH, write it and hand on to busybox.
+# 0.5.1 (boot#122): glassine-reboot-clean other:NAME, the parent's other system once (a loader
+# request, glassine-loader-mark from glassine-deploy 0.14.2; no slot or GPT write).
 pkgname=glassine-reboot
-pkgver=0.5.0
+pkgver=0.5.1
 # GlassineOS/boot main
-_commit=d7a885fb8b21fa191abe559d295bf0ec33b61fed
-pkgrel=1
+_commit=1eef6500ab2cde84f265c41c926fd2e139effb1d
+pkgrel=0
 pkgdesc="GlassineOS reboot with a reason (recovery, bootloader) or a loader request (menu)"
 url="https://github.com/GlassineOS/boot"
 arch="all"
@@ -43,5 +45,5 @@ package() {
 	install -Dm755 openrc/glassine-reboot-reason "$pkgdir"/etc/init.d/glassine-reboot-reason
 }
 sha512sums="
-3418dfa752499f7ade1c8dbfe5d12715e4355c9b47785d7093d60e9475f5b2a5f688463d0be0623e28820de13d7cfa29a2312abbfe4913ae3a290d3e4049c7af  boot-d7a885fb8b21fa191abe559d295bf0ec33b61fed.tar.gz
+b26526f508d92d9d53eb4e3616383c110783b26370c71ce494c4e4b187051a133a2753745ae25c22241c3d179a2c7a3ee0c21b7abd5361d058b442d2d1c71c09  boot-1eef6500ab2cde84f265c41c926fd2e139effb1d.tar.gz
 "

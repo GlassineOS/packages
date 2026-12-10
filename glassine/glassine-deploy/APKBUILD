@@ -81,10 +81,14 @@
 # into the system partition's boot/, which glassine-bootimg packs from. The packer
 # (bootpart-test) and the block-list tool need python3, which this package doesn't pull
 # in: the uefi hand-off is shell only.
+# 0.14.1 (boot#121): glassine-bootimg's accept reads the default slot back whole (header
+# included, O_DIRECT) after the block-list record's clean-up too, rewrites it when it is
+# not whole and otherwise leaves writing set (default_slot=bad) instead of completing; the
+# seed log says whether glassine.img= or current= is missing.
 pkgname=glassine-deploy
-pkgver=0.14.0
+pkgver=0.14.1
 # GlassineOS/boot main
-_commit=f037ac7b04c56698c4291e46808f255466edaa02
+_commit=b22abee52a295d0aae818cc8c8d3a4e6ae9d8bba
 pkgrel=0
 pkgdesc="GlassineOS deployments: read-only bases, tried updates, reset, hibernation"
 url="https://github.com/GlassineOS/boot"
@@ -147,5 +151,5 @@ _bootimg() {
 }
 
 sha512sums="
-9079983d8413625b07e258617c44ed4ce512b0fcfe1e6840491bc60b8a75ae4ac3a4ff3d1be7c263b941f69990ed557d02a6745a2c7ea80b39e54bcca01e5d29  boot-f037ac7b04c56698c4291e46808f255466edaa02.tar.gz
+d29f71ecf902b28faad77bdaece370936168296759ee3560996065923b23cb7c967a25c6fe2b4fa1cab03cd52b753a7d8320de2d529bf18831b8b13b846205c4  boot-b22abee52a295d0aae818cc8c8d3a4e6ae9d8bba.tar.gz
 "

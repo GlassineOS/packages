@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       packages:
-        description: 'package directories (e.g. "device/linux-glassine-sdm660") or "all"'
+        description: 'package directories (e.g. "device/device-onyx-noteair") or "all"'
         default: all
 
 permissions:

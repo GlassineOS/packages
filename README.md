@@ -15,7 +15,7 @@ It is published for two architectures, each a directory below that URL:
   model). PCs take everything else, Mesa included, from Alpine.
 
 Recipes for the Note Air's hardware (`forks/mesa`, `glassine-epdd`, `glassine-slot`,
-`qrtr-diag-sink`, `device-onyx-noteair`, `linux-glassine-sdm660`,
+`qrtr-diag-sink`, `device-onyx-noteair`,
 `mesa-flatpak-glassine`) are `arch="aarch64"`. A recipe published for PCs is added to
 `arches/x86_64`.
 
@@ -38,7 +38,7 @@ written by `scripts/site.sh`, says the same.
 | Directory | Holds |
 |---|---|
 | `keys/` | `glassine-keys`: the repository's public signing key + the repository line |
-| `device/` | kernels and device packages (`linux-glassine-sdm660`, …) |
+| `device/` | device packages (`device-onyx-noteair`, …; kernels are built by the `images` stages, not packaged) |
 | `glassine/` | our own software |
 | `forks/` | patched upstream software, renamed and installed beside the original (`sway-glassine` installs `/usr/bin/sway-glassine`, Alpine's `sway` stays), or an Alpine recipe rebuilt with our patches under Alpine's names (`mesa`); also one package of our own, `mesa-flatpak-glassine`, which ships the Flatpak GL extension bundles (see Flatpak GL extension below) |
 | `flatpak/` | Flatpak builds that devices get through a package here (see below) |
@@ -69,7 +69,7 @@ installed system to the new repository line on upgrade.
 
 ## Building
 
-    scripts/docker-build.sh device/linux-glassine-sdm660
+    scripts/docker-build.sh device/device-onyx-noteair
 
 builds in a clean `alpine:3.24` container into `out/alpine/v3.24/glassine/<arch>/`,
 signed with a throwaway key unless `ABUILD_PRIVKEY` holds the repository key. The
@@ -142,7 +142,7 @@ A version rebuilt under the same version string replaces the published file, as 
 `scripts/test-retain.sh` checks the rule on made-up indexes (the `build` workflow runs it).
 
 Sizes, measured 2026-11-15: the site holds 49 packages, 97 MiB. The largest are
-`mesa-flatpak-glassine` (47 MiB per version), `linux-glassine-sdm660` (22 MiB) and
+`mesa-flatpak-glassine` (47 MiB per version) and
 `mesa` (12 MiB); everything else is under 6 MiB a recipe. In the 30 days before,
 `glassine-shell` (3 MiB) had 19 versions, `mesa-flatpak-glassine` 3, `sway-glassine` and
 `wvkbd-glassine` 7, `glassine-deploy` and `device-onyx-noteair` 13 (both tiny), and

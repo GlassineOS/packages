@@ -4,7 +4,7 @@
 # alpine container with this repository at /src (scripts/docker-build.sh starts it):
 #
 #   scripts/build.sh [--merge URL [--locks FILE] [--cache DIR]] DIR...
-#                                              e.g. device/linux-glassine-sdm660
+#                                              e.g. device/device-onyx-noteair
 #
 # The architecture is the container's (one repository directory per run).
 # Output: out/alpine/<branch>/glassine/<arch>/ with *.apk and a signed APKINDEX.

@@ -15,8 +15,13 @@ SWITCH_MIN_CAPACITY=30
 # a candidate is accepted after 2 minutes up and healthy (health.d)
 ACCEPT_AFTER=120
 ACCEPT_HEALTH_DIR=/etc/glassine-bootimg/health.d
-# both boot loader slots stay marked successful on this device: no slot tool
-SLOT_TOOL=
+# glassine-deploy-accept marks the booted slot successful after a healthy start, and
+# re-pins slot b (this system's) after an accepted start when the GPT names the other slot
+# (ABL v3.6 starts the loader on every start and never writes the GPT, so a stray
+# `glassine-slot set-active a` leaves the GPT naming Android's slot a: the floor if the
+# loader is ever missing). No write when the GPT names b already.
+SLOT_TOOL=/usr/sbin/glassine-slot
+SLOT_PIN=b
 # hibernation: a 1.5 GiB swap file under USERDATA_PREFIX/swap/
 HIBERNATE_SIZE_MB=1536
 HIBERNATE_RESERVE_MB=512

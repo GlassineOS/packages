@@ -97,10 +97,12 @@
 # btrfs-progs and curl or wget, which the images carry), and glassine-update-check, the periodic
 # job (/usr/sbin/glassine-update-check + the glassine-update-check service; an image links the
 # service into default). A failed channel signature check is refetched twice before it refuses.
+# 0.15.1 (boot#134): the glassine-update-check service runs without a setsid wrapper (it read as
+# crashed, and the boot-success step refused the start).
 pkgname=glassine-deploy
-pkgver=0.15.0
-# GlassineOS/boot main (boot#131, #132, #133)
-_commit=95f8be3867c6ab9fc48510b19f877f23d021d95b
+pkgver=0.15.1
+# GlassineOS/boot main (boot#131, #132, #133, #134)
+_commit=a5eb464d25cdeed2424241528b144363931eeb68
 pkgrel=0
 pkgdesc="GlassineOS deployments: read-only bases, tried updates, reset, hibernation"
 url="https://github.com/GlassineOS/boot"
@@ -163,5 +165,5 @@ _bootimg() {
 }
 
 sha512sums="
-273f9c05e6276abbe93095a53d8dcf593ec9ecad80a7cdedcf45c381da9b8b6da1ae6520e0f4b00b93f89a3a6462e08d286c06f290c903ba9ae959c6338d93d3  boot-95f8be3867c6ab9fc48510b19f877f23d021d95b.tar.gz
+2f13404665281b1a1204552dde51daeea9d122117a7884508ce13d361c7f21392aa23f39f59e63e3d5944da286d4604dbb4e7156b1d22f4af7d352f5f584430e  boot-a5eb464d25cdeed2424241528b144363931eeb68.tar.gz
 "

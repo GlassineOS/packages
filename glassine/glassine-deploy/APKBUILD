@@ -92,10 +92,15 @@
 # (deploy.conf SLOT_TOOL + SLOT_PIN, e.g. b): when glassine-slot status says booted=SLOT_PIN
 # and next is the other slot, `glassine-slot set-active SLOT_PIN --successful`; no write when
 # the GPT names the slot already, none on an unhealthy, unaccepted, trial or bare start.
+# 0.15.0 (boot#131, #132, #133): system updates from a signed channel (boot's specs/014,
+# docs/deployments.md "System updates"): glassine-deploy update|unstage (needs jq, minisign,
+# btrfs-progs and curl or wget, which the images carry), and glassine-update-check, the periodic
+# job (/usr/sbin/glassine-update-check + the glassine-update-check service; an image links the
+# service into default). A failed channel signature check is refetched twice before it refuses.
 pkgname=glassine-deploy
-pkgver=0.14.3
-# GlassineOS/boot main
-_commit=c02b15fe8f03785db9f63494bf320556cf0f07c2
+pkgver=0.15.0
+# GlassineOS/boot main (boot#131, #132, #133)
+_commit=95f8be3867c6ab9fc48510b19f877f23d021d95b
 pkgrel=0
 pkgdesc="GlassineOS deployments: read-only bases, tried updates, reset, hibernation"
 url="https://github.com/GlassineOS/boot"
@@ -121,11 +126,11 @@ package() {
 	local f
 	for f in glassine glassine-deploy glassine-deploy-accept glassine-switch-hook glassine-hibernate \
 		glassine-device-seed glassine-devmode glassine-first-start glassine-loader-mark glassine-boot-raw glassine-loader-update \
-		glassine-splash-store; do
+		glassine-splash-store glassine-update-check; do
 		install -Dm755 sbin/$f "$pkgdir"/usr/sbin/$f
 	done
 	for f in glassine-switch glassine-mount-ro glassine-deploy-accept glassine-device-seed glassine-devmode \
-		glassine-hibernate-setup glassine-first-start glassine-restart; do
+		glassine-hibernate-setup glassine-first-start glassine-restart glassine-update-check; do
 		install -Dm755 openrc/$f "$pkgdir"/etc/init.d/$f
 	done
 	ln -s glassine "$pkgdir"/usr/sbin/apk
@@ -158,5 +163,5 @@ _bootimg() {
 }
 
 sha512sums="
-91b3b7847bf7b7463c041bee19de417b5039c07295b44d7198d1a2f45415c59c5c419df666ac45a4df4dcdbb7befc4c0ccebcf9ff76ae8cb68ed052557313348  boot-c02b15fe8f03785db9f63494bf320556cf0f07c2.tar.gz
+273f9c05e6276abbe93095a53d8dcf593ec9ecad80a7cdedcf45c381da9b8b6da1ae6520e0f4b00b93f89a3a6462e08d286c06f290c903ba9ae959c6338d93d3  boot-95f8be3867c6ab9fc48510b19f877f23d021d95b.tar.gz
 "

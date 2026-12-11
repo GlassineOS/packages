@@ -18,11 +18,11 @@
 # The glassine-zram service isn't enabled here: an image adds it to a runlevel.
 pkgname=glassine-shell
 pkgver=0_git20261210
-# GlassineOS/shell main (Power > Restart into > Android is one-time: the loader request, never a slot write; the permanent switch is android-default, shell#110)
-_commit=239e6dc00f7e59e3af808aabba533307d39b263b
+# GlassineOS/shell main (the first-run setup no longer loops on a failed pack: packs.conf offers only existing packages, a failed pack goes to packs-failed=, shell#112)
+_commit=0b64fae9e0dae0e4c9a4720873641576a0448064
 # google/fonts, as in the shell's fonts/fetch-fonts.sh
 _gf=https://raw.githubusercontent.com/google/fonts/0b58fb370093f9a9f4ff785d94405710b79de67c/ofl
-pkgrel=1
+pkgrel=2
 pkgdesc="GlassineOS e-ink desktop: shell, window model, settings, sway session"
 url="https://github.com/GlassineOS/shell"
 arch="all"
@@ -126,7 +126,7 @@ fonts() {
 }
 
 sha512sums="
-7b8237aaae5b169dc549c8a0f23ca998bcb34427ac60b7f8fa9a988ecef050821b06a79704cf45b0861a7783fa4b8f9ac2fae03cca4aeee6e72d9d164b343c75  shell-239e6dc00f7e59e3af808aabba533307d39b263b.tar.gz
+d43d9487b6fa6531a55995792deb85305d10754666a4990d073d4218bdf03b98d712afc5935474a04cc827bc67d7db0bdcd57abc7385db6e3d789617ddb16a73  shell-0b64fae9e0dae0e4c9a4720873641576a0448064.tar.gz
 f6227ae0b96a951e5282babc44864893e92d12f6dcfe8c8bd7b548ca0f239bc71fc88ad17ddb5de45fc36a38896e1dbe1075a3260562a13db733a18e820f1442  IBMPlexSans-VF.ttf
 cea00ba67a618a50f318ed0baa07085e1dffe1ab90875ed7b5295d81040a62b6d71f08b1c416d78c0ebff324676c778855ac90d595082a8eb222dc7afb31d552  IBMPlexMono-Regular.ttf
 8bc228f89d2045902e2dc71387a6bef978d6b1f27467c5419f0d405803d5037f0c157ec2dd40d95bcc5b93d9f17e59c0c00701f88a1ffb18a9050d2564cf19a2  IBMPlexMono-Medium.ttf

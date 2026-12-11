@@ -99,10 +99,12 @@
 # service into default). A failed channel signature check is refetched twice before it refuses.
 # 0.15.1 (boot#134): the glassine-update-check service runs without a setsid wrapper (it read as
 # crashed, and the boot-success step refused the start).
+# 0.15.2 (boot#136): the battery checks skip power supplies with scope=Device (a pen's 0 % HID
+# battery blocked the shutdown switch).
 pkgname=glassine-deploy
-pkgver=0.15.1
-# GlassineOS/boot main (boot#131, #132, #133, #134)
-_commit=a5eb464d25cdeed2424241528b144363931eeb68
+pkgver=0.15.2
+# GlassineOS/boot main (boot#131 to #136)
+_commit=feb144a293b17b12f7ec1a2e1678d09af7f26550
 pkgrel=0
 pkgdesc="GlassineOS deployments: read-only bases, tried updates, reset, hibernation"
 url="https://github.com/GlassineOS/boot"
@@ -165,5 +167,5 @@ _bootimg() {
 }
 
 sha512sums="
-2f13404665281b1a1204552dde51daeea9d122117a7884508ce13d361c7f21392aa23f39f59e63e3d5944da286d4604dbb4e7156b1d22f4af7d352f5f584430e  boot-a5eb464d25cdeed2424241528b144363931eeb68.tar.gz
+7341e22cc72d1182f73b02507e0226c1ec18866ccbf2df35e79d113ca11b80017c978b0f8f4e3d756b56b5dcc7f11f6101b1e76d83ba61944b90bd8d33f9d2bf  boot-feb144a293b17b12f7ec1a2e1678d09af7f26550.tar.gz
 "

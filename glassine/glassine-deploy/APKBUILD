@@ -105,10 +105,11 @@
 # (https://glassineos.github.io/images/channel/<target>/<channel>/channel.json); releases are immutable.
 # 0.15.4 (boot#138): hardening of the root work: private temp dirs, validated package names, root-only locks, a busy state never costs a boot try.
 # 0.15.5 (boot#139): update says "no updates are published for this device yet" (exit 11, not an error) for a base without a target marker or a target without a channel; a base the accepted kernel doesn't cover is received and waits (result waiting/kernel).
+# 0.15.6 (boot#141): packages does not list a world entry as added when the base has it installed already (a dependency); it stays in the world and is replayed.
 pkgname=glassine-deploy
-pkgver=0.15.5
-# GlassineOS/boot main (boot#131 to #139)
-_commit=3b9b93ee1dcdfeb546a2ed17f89b26add45d6c9c
+pkgver=0.15.6
+# GlassineOS/boot main (boot#131 to #141)
+_commit=f522c406f66f84a1090b4ce829a332bb67cdfc49
 pkgrel=0
 pkgdesc="GlassineOS deployments: read-only bases, tried updates, reset, hibernation"
 url="https://github.com/GlassineOS/boot"
@@ -171,5 +172,5 @@ _bootimg() {
 }
 
 sha512sums="
-0f1d64270d9f692d5312468a0f375aa9c4df240f8bf990d9fb43d7c0f266518369a893ce163557c4d775da524f312a291dbcf65c94cc805e17418e1c1215907c  boot-3b9b93ee1dcdfeb546a2ed17f89b26add45d6c9c.tar.gz
+9d21e4115aba31dd4222c069f990cbc88f8dc8a8286fdca1696c537b9dce5ec19b1c3d98f1e843f53ecce40ca0208c03ba15b311ffca553aad40f1a06cda7af6  boot-f522c406f66f84a1090b4ce829a332bb67cdfc49.tar.gz
 "

@@ -101,10 +101,12 @@
 # crashed, and the boot-success step refused the start).
 # 0.15.2 (boot#136): the battery checks skip power supplies with scope=Device (a pen's 0 % HID
 # battery blocked the shutdown switch).
+# 0.15.3 (boot#137): the default channel URL is the GitHub Pages site of GlassineOS/images
+# (https://glassineos.github.io/images/channel/<target>/<channel>/channel.json); releases are immutable.
 pkgname=glassine-deploy
-pkgver=0.15.2
-# GlassineOS/boot main (boot#131 to #136)
-_commit=feb144a293b17b12f7ec1a2e1678d09af7f26550
+pkgver=0.15.3
+# GlassineOS/boot main (boot#131 to #137)
+_commit=440ac36926feaa25ceb537e9eb66638ee80a6d69
 pkgrel=0
 pkgdesc="GlassineOS deployments: read-only bases, tried updates, reset, hibernation"
 url="https://github.com/GlassineOS/boot"
@@ -167,5 +169,5 @@ _bootimg() {
 }
 
 sha512sums="
-7341e22cc72d1182f73b02507e0226c1ec18866ccbf2df35e79d113ca11b80017c978b0f8f4e3d756b56b5dcc7f11f6101b1e76d83ba61944b90bd8d33f9d2bf  boot-feb144a293b17b12f7ec1a2e1678d09af7f26550.tar.gz
+07dbf38a9014f39a5173a75de6ed47c004a213eba1b646ece5741d5166076e8167b2a85594bba3325de1bf434651636e0e20653db7626482debf43c92de0444e  boot-440ac36926feaa25ceb537e9eb66638ee80a6d69.tar.gz
 "

@@ -1,8 +1,9 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Print the package directories to build, in build order (keys, glassine, forks,
-# device: device packages depend on the others, nothing depends on them): those changed
-# between BASE and HEAD, or all with "all" (or no usable BASE).
+# device: device packages depend on the others, nothing depends on them; a recipe comes
+# after the listed ones whose packages it depends on): those changed between BASE and HEAD,
+# or all with "all" (or no usable BASE).
 #   scripts/changed.sh [--arch ARCH] BASE [HEAD]
 # --arch ARCH: only the recipes published for ARCH: the recipe's arch= allows it (all,
 # noarch or ARCH, and no !ARCH), and, if arches/ARCH exists, the recipe is listed there.
@@ -33,6 +34,44 @@ listed() {
 	grep -v '^#' "arches/$arch" | grep -qxF "$1"
 }
 
+# the directories on stdin, in their order, except that a recipe comes after those it
+# depends on: every name in a depends, makedepends or checkdepends that is a listed
+# recipe's package (pkgname, pkgname-*, py3-pkgname*; the longest pkgname that fits)
+deps_first() {
+	awk '
+	function owner(n,  i, p, b) {
+		b = ""
+		sub(/[<>=~].*/, "", n)
+		for (i = 1; i <= count; i++) {
+			p = name[dir[i]]
+			if ((n == p || index(n, p "-") == 1 || n == "py3-" p || index(n, "py3-" p "-") == 1) &&
+				(b == "" || length(p) > length(name[b]))) b = dir[i]
+		}
+		return b
+	}
+	function visit(d,  n, i, w, o) {
+		if (seen[d]++) return
+		n = split(deps[d], w, " ")
+		for (i = 1; i <= n; i++) if ((o = owner(w[i])) != "") visit(o)
+		print d
+	}
+	{
+		dir[++count] = $0
+		f = $0 "/APKBUILD"
+		in_deps = 0
+		while ((getline l < f) > 0) {
+			if (l ~ /^pkgname=/) { name[$0] = l; sub(/^pkgname=/, "", name[$0]); gsub(/"/, "", name[$0]) }
+			if (!in_deps && l ~ /^[ \t]*(make|check)?depends="/) { in_deps = 1; sub(/^[^"]*"/, "", l) }
+			if (in_deps) {
+				if (l ~ /"/) { in_deps = 0; sub(/".*/, "", l) }
+				deps[$0] = deps[$0] " " l
+			}
+		}
+		close(f)
+	}
+	END { for (i = 1; i <= count; i++) visit(dir[i]) }'
+}
+
 all=
 if [ "$base" = all ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
 	all=1
@@ -57,5 +96,5 @@ for top in keys glassine forks device; do
 		fi
 		echo "$d"
 	done
-done
+done | deps_first
 exit 0

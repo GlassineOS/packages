@@ -1,12 +1,12 @@
 # Maintainer: Moritz Meißelbach <moritz@glassine.org>
-# The look of the GlassineOS desktop, from GlassineOS/ui: the three voices (White,
-# Editorial, Stationery) as data and the drawing built on them. libglassine-ui is the
+# The look of the GlassineOS desktop, from GlassineOS/ui: the four voices (White,
+# Editorial, Stationery, Scrapbook) as data and the drawing built on them. libglassine-ui is the
 # C library for native programs (the shell, Home); py3-glassine-ui is the same for
 # the GTK/cairo programs (Settings, the first-run setup).
 pkgname=glassine-ui
-pkgver=1.7.0
+pkgver=1.8.0
 # GlassineOS/ui main
-_commit=94694641a22a32ce99331a3ef53570f36868ceb7
+_commit=f66093e39eb15a31770c0f6ec055de3d8226909e
 pkgrel=0
 pkgdesc="GlassineOS desktop look: the voices and the drawing built on them"
 url="https://github.com/GlassineOS/ui"
@@ -51,5 +51,5 @@ py3() {
 }
 
 sha512sums="
-7e835460d3c62d5d94c759747f8777ff63903caa6ce72ccc787d768e17eaf57a0de763adcb5855968953f2072b7695de5ea27a4f9705422eff3771a023fea5c6  ui-94694641a22a32ce99331a3ef53570f36868ceb7.tar.gz
+fcef9e2ba0a7575f7cc2c4b4e22520962096aac6ef298a61fe0848b1da20e69c14710a3dbb37848e63a8a057d048c9658c4406c5e47bd7a2352c2939edca678e  ui-f66093e39eb15a31770c0f6ec055de3d8226909e.tar.gz
 "

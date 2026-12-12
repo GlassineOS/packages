@@ -78,7 +78,7 @@ host. For aarch64 on another host use an arm64 machine (the kernel takes hours u
 QEMU). Pin a source with `scripts/pin-source.sh URL [NAME]` (fails on HTTP
 errors and broken archives; the `checksum` workflow runs it on a GitHub runner when
 GitHub rate-limits your network). `scripts/changed.sh [--arch ARCH] BASE` lists what changed since `BASE`, in build
-order (keys, glassine, forks, device); with `--arch`, only the recipes published for
+order (keys, glassine, forks, device, and a recipe after the listed ones it depends on); with `--arch`, only the recipes published for
 `ARCH`, and a change to a recipe's `arch=` line alone builds nothing for an
 architecture it already built for (so limiting a recipe to aarch64 doesn't rebuild
 the published aarch64 packages). `scripts/test-changed.sh` checks it.

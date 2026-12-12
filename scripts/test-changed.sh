@@ -47,4 +47,19 @@ g commit -q -m real
 check "version change rebuilds" "$(ch --arch aarch64 HEAD~1)" "glassine/panel glassine/tool"
 check "x86_64 only the listed" "$(ch --arch x86_64 HEAD~1)" "glassine/tool"
 
+# a recipe after the listed ones it depends on: by subpackage, by a longer name, across
+# several lines, and two that name each other
+recipe glassine/app all
+printf 'makedepends="\n\tsome-lib\n\tui-dev>=1\n"\n' >> "$T/glassine/app/APKBUILD"
+recipe glassine/ui all
+printf 'depends="py3-voices"\n' >> "$T/glassine/ui/APKBUILD"
+recipe glassine/ui-extra all
+recipe glassine/zuser all
+printf 'depends="ui-extra"\n' >> "$T/glassine/zuser/APKBUILD"
+recipe glassine/voices all
+printf 'py3() {\n\tdepends="$pkgname=1 ui"\n}\n' >> "$T/glassine/voices/APKBUILD"
+g add -A
+g commit -q -m deps
+check "dependencies first" "$(ch HEAD~1)" "glassine/voices glassine/ui glassine/app glassine/ui-extra glassine/zuser"
+
 [ "$fails" = 0 ] && echo "all checks pass" || { echo "$fails failed"; exit 1; }

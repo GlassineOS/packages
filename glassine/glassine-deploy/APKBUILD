@@ -104,10 +104,11 @@
 # 0.15.3 (boot#137): the default channel URL is the GitHub Pages site of GlassineOS/images
 # (https://glassineos.github.io/images/channel/<target>/<channel>/channel.json); releases are immutable.
 # 0.15.4 (boot#138): hardening of the root work: private temp dirs, validated package names, root-only locks, a busy state never costs a boot try.
+# 0.15.5 (boot#139): update says "no updates are published for this device yet" (exit 11, not an error) for a base without a target marker or a target without a channel; a base the accepted kernel doesn't cover is received and waits (result waiting/kernel).
 pkgname=glassine-deploy
-pkgver=0.15.4
-# GlassineOS/boot main (boot#131 to #138)
-_commit=69370e1d54cee2665510e3a68b0bf0ac091acba2
+pkgver=0.15.5
+# GlassineOS/boot main (boot#131 to #139)
+_commit=3b9b93ee1dcdfeb546a2ed17f89b26add45d6c9c
 pkgrel=0
 pkgdesc="GlassineOS deployments: read-only bases, tried updates, reset, hibernation"
 url="https://github.com/GlassineOS/boot"
@@ -170,5 +171,5 @@ _bootimg() {
 }
 
 sha512sums="
-6b2dad98ff58c29b70797f2b747d31b4e877b7c7bef664505d87975becc8493ac42ea260cf813f496ae67c546605f9cbda336b9bf57aa6842d74878db7ffdd20  boot-69370e1d54cee2665510e3a68b0bf0ac091acba2.tar.gz
+0f1d64270d9f692d5312468a0f375aa9c4df240f8bf990d9fb43d7c0f266518369a893ce163557c4d775da524f312a291dbcf65c94cc805e17418e1c1215907c  boot-3b9b93ee1dcdfeb546a2ed17f89b26add45d6c9c.tar.gz
 "

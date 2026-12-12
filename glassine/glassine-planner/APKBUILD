@@ -10,10 +10,10 @@
 # that is optional on purpose, so it is not in depends: without the service Ask says it is
 # missing and the planner works as before. Install glassine-search to get it.
 pkgname=glassine-planner
-pkgver=0_git20261205
+pkgver=0_git20261212
 # GlassineOS/planner main
-_commit=f03481be3186e51320e1d977f5518200b79df572
-pkgrel=9
+_commit=5d3a75cf007ab2ac70a1cb396c950f96eb09ee63
+pkgrel=0
 pkgdesc="GlassineOS planner: days, weeks and months written with the pen"
 url="https://github.com/GlassineOS/planner"
 arch="all"
@@ -22,13 +22,14 @@ license="GPL-2.0-or-later"
 # the region display (Set in Autograph) needs the client library and service of r16;
 # wrapped lines are spaced by ui_text_wrap and templates use the shared fluid layout of
 # glassine-ui 1.7.0 (the gap between two neighbours resizes them, flex API 2); outside entries'
-# times name their zones (tzdata); the store client and the search client are gio's (glib)
-depends="glassine-handwriting-service>=0_git20261119-r16 glassine-handwriting-libs>=0_git20261119-r16 glassine-ui>=1.7.0 glib tzdata"
+# times name their zones (tzdata); the store client and the search client are gio's (glib);
+# 1.8.0 has the Scrapbook voice and draws its lines
+depends="glassine-handwriting-service>=0_git20261119-r16 glassine-handwriting-libs>=0_git20261119-r16 glassine-ui>=1.8.0 glib tzdata"
 makedepends="
 	cairo-dev
 	glassine-handwriting-dev>=0_git20261119-r16
 	glassine-home-dev
-	glassine-ui-dev>=1.7.0
+	glassine-ui-dev>=1.8.0
 	glib-dev
 	librsvg-dev
 	libxkbcommon-dev
@@ -59,5 +60,5 @@ package() {
 	make UI_SYSTEM=1 DESTDIR="$pkgdir" PREFIX=/usr install
 }
 sha512sums="
-88020bff3da3e5e04dd229bbd2ae9e421a659377605babd1051fecb3819e4e4af950b121eed17cd7378261a86c2e6aca75c147c79aae2f6ae1ce3b2afdb44b08  planner-f03481be3186e51320e1d977f5518200b79df572.tar.gz
+4663f1560874ce6c846f4aa6ce0c4a20b7098cfeb5bcf652a5ea87f923da2828682db253c030374394eb88b6cd1ed1349839ecdfae0ece45b25ce08433d2d352  planner-5d3a75cf007ab2ac70a1cb396c950f96eb09ee63.tar.gz
 "

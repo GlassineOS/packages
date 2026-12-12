@@ -103,10 +103,11 @@
 # battery blocked the shutdown switch).
 # 0.15.3 (boot#137): the default channel URL is the GitHub Pages site of GlassineOS/images
 # (https://glassineos.github.io/images/channel/<target>/<channel>/channel.json); releases are immutable.
+# 0.15.4 (boot#138): hardening of the root work: private temp dirs, validated package names, root-only locks, a busy state never costs a boot try.
 pkgname=glassine-deploy
-pkgver=0.15.3
-# GlassineOS/boot main (boot#131 to #137)
-_commit=440ac36926feaa25ceb537e9eb66638ee80a6d69
+pkgver=0.15.4
+# GlassineOS/boot main (boot#131 to #138)
+_commit=69370e1d54cee2665510e3a68b0bf0ac091acba2
 pkgrel=0
 pkgdesc="GlassineOS deployments: read-only bases, tried updates, reset, hibernation"
 url="https://github.com/GlassineOS/boot"
@@ -169,5 +170,5 @@ _bootimg() {
 }
 
 sha512sums="
-07dbf38a9014f39a5173a75de6ed47c004a213eba1b646ece5741d5166076e8167b2a85594bba3325de1bf434651636e0e20653db7626482debf43c92de0444e  boot-440ac36926feaa25ceb537e9eb66638ee80a6d69.tar.gz
+6b2dad98ff58c29b70797f2b747d31b4e877b7c7bef664505d87975becc8493ac42ea260cf813f496ae67c546605f9cbda336b9bf57aa6842d74878db7ffdd20  boot-69370e1d54cee2665510e3a68b0bf0ac091acba2.tar.gz
 "

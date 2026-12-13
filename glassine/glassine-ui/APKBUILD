@@ -4,9 +4,9 @@
 # C library for native programs (the shell, Home); py3-glassine-ui is the same for
 # the GTK/cairo programs (Settings, the first-run setup).
 pkgname=glassine-ui
-pkgver=1.8.1
-# GlassineOS/ui main
-_commit=40a047be635e6d47426515b6703a3fe6c4a8dd7f
+pkgver=1.9.0
+# GlassineOS/ui main (colour on a colour screen, the person's font, one pencil line)
+_commit=d08bdd32985f32156b3a421984ea091c91a8f0a8
 pkgrel=0
 pkgdesc="GlassineOS desktop look: the voices and the drawing built on them"
 url="https://github.com/GlassineOS/ui"
@@ -52,5 +52,5 @@ py3() {
 }
 
 sha512sums="
-09f31c88407bb00d9adbac4c015383260dabac3b31ba800fecfeb60a97625ebf807ea57a596979f376665bae63ab4b0f81107b97754427ef2f987054de2a753a  ui-40a047be635e6d47426515b6703a3fe6c4a8dd7f.tar.gz
+fdbdc70c5dd4ea24846a8d51ee5ddf7719d9a10fafca655984bbe58e4f95c9adad22356484c05e023de43850bce3ef81b7fb93e17eb12d1bb79d02145557191b  ui-d08bdd32985f32156b3a421984ea091c91a8f0a8.tar.gz
 "

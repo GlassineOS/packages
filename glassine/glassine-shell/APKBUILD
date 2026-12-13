@@ -17,9 +17,9 @@
 # next start (glassine-deploy calls glassine-start-picture).
 # The glassine-zram service isn't enabled here: an image adds it to a runlevel.
 pkgname=glassine-shell
-pkgver=0_git20261212
-# GlassineOS/shell main (hibernate without powerd, shell#115; an app's own text field follows the physical-keyboard rule: no on-screen keyboard with the Type Cover attached, shell#116)
-_commit=7be398f650a0de0765b1cfbc6ae52ebfe97014d8
+pkgver=0_git20261213
+# GlassineOS/shell main (the restore point and clearer update messages, shell#121; colour screens, ornaments, Autograph as the font, shell#122)
+_commit=249de18909a7405a9d48169300c7409e760966f1
 # google/fonts, as in the shell's fonts/fetch-fonts.sh
 _gf=https://raw.githubusercontent.com/google/fonts/0b58fb370093f9a9f4ff785d94405710b79de67c/ofl
 pkgrel=0
@@ -44,7 +44,7 @@ depends="
 	doas
 	flock
 	glassine-reboot>=0.4.0
-	glassine-ui>=1.8.0
+	glassine-ui>=1.9.0
 	glib
 	gtk+3.0
 	librsvg
@@ -54,7 +54,7 @@ depends="
 	playerctl
 	pulseaudio-utils
 	py3-cairo
-	py3-glassine-ui>=1.8.0
+	py3-glassine-ui>=1.9.0
 	py3-qrcode
 	py3-gobject3
 	python3
@@ -66,7 +66,7 @@ depends="
 	"
 makedepends="
 	cairo-dev
-	glassine-ui-dev>=1.8.0
+	glassine-ui-dev>=1.9.0
 	glib-dev
 	gtk+3.0-dev
 	json-c-dev
@@ -85,8 +85,6 @@ source="shell-$_commit.tar.gz::https://github.com/GlassineOS/shell/archive/$_com
 	IBMPlexMono-SemiBold.ttf::$_gf/ibmplexmono/IBMPlexMono-SemiBold.ttf
 	SourceSerif4-VF.ttf::$_gf/sourceserif4/SourceSerif4%5Bopsz%2Cwght%5D.ttf
 	SourceSerif4-Italic-VF.ttf::$_gf/sourceserif4/SourceSerif4-Italic%5Bopsz%2Cwght%5D.ttf
-	Nunito-VF.ttf::$_gf/nunito/Nunito%5Bwght%5D.ttf
-	Nunito-Italic-VF.ttf::$_gf/nunito/Nunito-Italic%5Bwght%5D.ttf
 	ShantellSans-VF.ttf::$_gf/shantellsans/ShantellSans%5BBNCE%2CINFM%2CSPAC%2Cwght%5D.ttf
 	NotoEmoji-VF.ttf::$_gf/notoemoji/NotoEmoji%5Bwght%5D.ttf
 	"
@@ -121,24 +119,22 @@ package() {
 }
 
 fonts() {
-	pkgdesc="Theme fonts of the GlassineOS e-ink desktop (IBM Plex, Source Serif 4, Nunito, Shantell Sans, Noto Emoji, EB Garamond)"
+	pkgdesc="Theme fonts of the GlassineOS e-ink desktop (IBM Plex, Source Serif 4, Shantell Sans, Noto Emoji, EB Garamond)"
 	license="OFL-1.1"
 	depends="font-eb-garamond"
-	install -Dm644 "$srcdir"/IBMPlex*.ttf "$srcdir"/SourceSerif4*.ttf "$srcdir"/Nunito*.ttf \
+	install -Dm644 "$srcdir"/IBMPlex*.ttf "$srcdir"/SourceSerif4*.ttf \
 		"$srcdir"/ShantellSans-VF.ttf "$srcdir"/NotoEmoji-VF.ttf \
 		-t "$subpkgdir"/usr/share/fonts/glassine/
 }
 
 sha512sums="
-717b7459dec80ad989fc6a0e8493f846fae3e41ef9d327d08eb91d8e8794d2d515cbe847e90d1528ff326c9c9871c2eca21dfda0e40b84c548c87a3aa813431a  shell-7be398f650a0de0765b1cfbc6ae52ebfe97014d8.tar.gz
+27a3a17229a0bfc26c3a02a7cafb44437ba8a11c6455e1e99a88c0ebf9116aba0756265e72cd50473215924e6e704dd9fe31be5ed7aa73bed550155064c4deca  shell-249de18909a7405a9d48169300c7409e760966f1.tar.gz
 f6227ae0b96a951e5282babc44864893e92d12f6dcfe8c8bd7b548ca0f239bc71fc88ad17ddb5de45fc36a38896e1dbe1075a3260562a13db733a18e820f1442  IBMPlexSans-VF.ttf
 cea00ba67a618a50f318ed0baa07085e1dffe1ab90875ed7b5295d81040a62b6d71f08b1c416d78c0ebff324676c778855ac90d595082a8eb222dc7afb31d552  IBMPlexMono-Regular.ttf
 8bc228f89d2045902e2dc71387a6bef978d6b1f27467c5419f0d405803d5037f0c157ec2dd40d95bcc5b93d9f17e59c0c00701f88a1ffb18a9050d2564cf19a2  IBMPlexMono-Medium.ttf
 8d43cc056e8227e46033d910c327ce182ef41b172768eb535474bffc64621bfc2e23374eca1e2733fc82632bbf156463a8a475f3c740d5b80c6b559f66c63333  IBMPlexMono-SemiBold.ttf
 353119284bd5546e6ed87d7491268de2d934c5e44ef5c7479f94f03c45eba0af3f90126ffd5cb93b04d166a674d8a209b6e9369c81511567e53b03f2ae40b69c  SourceSerif4-VF.ttf
 8d584c0773a5c4e7934ef8167f9728c82f08f170587464276ae75490177c8e137a99b3beb89eb8d13648056d959296313c33336202eab3b536a5259ad8e23005  SourceSerif4-Italic-VF.ttf
-4aea35bd26762ac1bd2583a9c98d1c8dcf7a57ea7ef5844a5cb341ce7d63b2a6718cbdaa90a7290f0789134039a284a131e1f8c86db7ba9f013b8d2da61ee651  Nunito-VF.ttf
-1c0bd19e6d1421b275b4ee9702b079174fcabd93823f3bfa919c74830d086f04d2225e7cfb66e4d5859c98b0782b67938622acfed367ad989c577b039734dd83  Nunito-Italic-VF.ttf
 1e1da516283eaa97870fd22a17ccaa04847446bd87db871d2c7485c16154de70552992df65f318da83c60db6948c782f18d715d3583f5a0b9d37131798021d80  ShantellSans-VF.ttf
 0880fa145b219868b30a54f34675ad3199dc229a0836526683dca6bb648c075623bc24e4274211888e9f1203bc4c6f2be706725b6d9f09d2725cbb7eaafc8176  NotoEmoji-VF.ttf
 "

@@ -10,9 +10,9 @@
 # that is optional on purpose, so it is not in depends: without the service Ask says it is
 # missing and the planner works as before. Install glassine-search to get it.
 pkgname=glassine-planner
-pkgver=0_git20261212
+pkgver=0_git20261213
 # GlassineOS/planner main
-_commit=5d3a75cf007ab2ac70a1cb396c950f96eb09ee63
+_commit=84ecde542cbf848cbf38864edb8a7dfd887ed3ff
 pkgrel=0
 pkgdesc="GlassineOS planner: days, weeks and months written with the pen"
 url="https://github.com/GlassineOS/planner"
@@ -60,5 +60,5 @@ package() {
 	make UI_SYSTEM=1 DESTDIR="$pkgdir" PREFIX=/usr install
 }
 sha512sums="
-4663f1560874ce6c846f4aa6ce0c4a20b7098cfeb5bcf652a5ea87f923da2828682db253c030374394eb88b6cd1ed1349839ecdfae0ece45b25ce08433d2d352  planner-5d3a75cf007ab2ac70a1cb396c950f96eb09ee63.tar.gz
+ab90cb19bbb3e99682f12e82ef220f6fa64cefb14775125136279bbb07bfc5500d102c310ae858bfd8d445e0dfc1faa0e986681dbe83e9b252366014318abfee  planner-84ecde542cbf848cbf38864edb8a7dfd887ed3ff.tar.gz
 "

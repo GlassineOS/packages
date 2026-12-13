@@ -11,9 +11,9 @@
 # missing and the planner works as before. Install glassine-search to get it.
 pkgname=glassine-planner
 pkgver=0_git20261213
-# GlassineOS/planner main
-_commit=84ecde542cbf848cbf38864edb8a7dfd887ed3ff
-pkgrel=0
+# GlassineOS/planner main (the theme's colours, ornaments and the person's font, planner#85)
+_commit=f65e80b035c59d62e2b8238d91ea5ab752dfc585
+pkgrel=1
 pkgdesc="GlassineOS planner: days, weeks and months written with the pen"
 url="https://github.com/GlassineOS/planner"
 arch="all"
@@ -24,12 +24,12 @@ license="GPL-2.0-or-later"
 # glassine-ui 1.7.0 (the gap between two neighbours resizes them, flex API 2); outside entries'
 # times name their zones (tzdata); the store client and the search client are gio's (glib);
 # 1.8.0 has the Scrapbook voice and draws its lines
-depends="glassine-handwriting-service>=0_git20261119-r16 glassine-handwriting-libs>=0_git20261119-r16 glassine-ui>=1.8.0 glib tzdata"
+depends="glassine-handwriting-service>=0_git20261119-r16 glassine-handwriting-libs>=0_git20261119-r16 glassine-ui>=1.9.0 glib tzdata"
 makedepends="
 	cairo-dev
 	glassine-handwriting-dev>=0_git20261119-r16
 	glassine-home-dev
-	glassine-ui-dev>=1.8.0
+	glassine-ui-dev>=1.9.0
 	glib-dev
 	librsvg-dev
 	libxkbcommon-dev
@@ -60,5 +60,5 @@ package() {
 	make UI_SYSTEM=1 DESTDIR="$pkgdir" PREFIX=/usr install
 }
 sha512sums="
-ab90cb19bbb3e99682f12e82ef220f6fa64cefb14775125136279bbb07bfc5500d102c310ae858bfd8d445e0dfc1faa0e986681dbe83e9b252366014318abfee  planner-84ecde542cbf848cbf38864edb8a7dfd887ed3ff.tar.gz
+b6d0ba860836673678ae80d6e90a480d8d262721728181579bb14d5a117354ad9b0126531c9665e452ad5fe34ddcc83caf5be3f686ea46115e7f96fc36c128bb  planner-f65e80b035c59d62e2b8238d91ea5ab752dfc585.tar.gz
 "

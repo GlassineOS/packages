@@ -5,9 +5,9 @@
 # (glassine-home-run). The session (glassine-shell) starts it as the home app (app_id
 # glassine-home) and keeps it in sway's scratchpad.
 pkgname=glassine-home
-pkgver=0_git20261212
-# GlassineOS/home main (the Scrapbook voice, home#24)
-_commit=d0c926f7e7842ea76defe7e78b423d5021e4fc19
+pkgver=0_git20261213
+# GlassineOS/home main (the theme's colours, ornaments and the person's font, home#25)
+_commit=fa15b3fee89837b25b5743d8a8b10496549f118c
 pkgrel=0
 pkgdesc="GlassineOS Home screen and its widget runtime"
 url="https://github.com/GlassineOS/home"
@@ -17,11 +17,11 @@ license="GPL-2.0-or-later"
 # the gap resize of Arrange uses the fluid layout API 2 of glassine-ui 1.7.0 (the library is also
 # found by its soname; this keeps an older ui from being kept)
 # 1.8.0: the fields that say how a voice draws its rules
-depends="glassine-ui>=1.8.0"
+depends="glassine-ui>=1.9.0"
 makedepends="
 	cairo-dev
 	gdk-pixbuf-dev
-	glassine-ui-dev>=1.8.0
+	glassine-ui-dev>=1.9.0
 	glib-dev
 	librsvg-dev
 	libjpeg-turbo-dev
@@ -73,5 +73,5 @@ thumbnailers() {
 	amove usr/bin/glassine-epub-thumbnailer usr/bin/glassine-pdf-thumbnailer usr/share/thumbnailers
 }
 sha512sums="
-a605ace7eb5f4df7db3b3359911e4db9ae4ccd28de91577c717baa5bb6fc1c534d5ce0e71a8501f4810f70eeb48d50ffe6ab040e2b572c906a15b5dfd7088259  home-d0c926f7e7842ea76defe7e78b423d5021e4fc19.tar.gz
+01419ae8c2e0365f0e3bf6afe054e605adb6e05e63adbe3d8bae8c0f4848a18c21f4f74f0ff7e0e606a2161f992cd7043ba2fd60ed231f0f9c0273d3b9c51335  home-fa15b3fee89837b25b5743d8a8b10496549f118c.tar.gz
 "

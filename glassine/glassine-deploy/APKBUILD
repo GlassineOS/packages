@@ -106,30 +106,38 @@
 # 0.15.4 (boot#138): hardening of the root work: private temp dirs, validated package names, root-only locks, a busy state never costs a boot try.
 # 0.15.5 (boot#139): update says "no updates are published for this device yet" (exit 11, not an error) for a base without a target marker or a target without a channel; a base the accepted kernel doesn't cover is received and waits (result waiting/kernel).
 # 0.15.6 (boot#141): packages does not list a world entry as added when the base has it installed already (a dependency); it stays in the world and is replayed.
+# 0.16.0 (boot#142): an update's room (boot's specs/015): the packages go in in steps, files the running
+# deployment has too are stored once (glassine-layer, compiled: the package has an architecture now), leftover
+# downloads and, when it has to be, the previous deployment make room; update reports what is missing; a
+# rollback isn't undone by the periodic job.
 pkgname=glassine-deploy
-pkgver=0.15.6
-# GlassineOS/boot main (boot#131 to #141)
-_commit=f522c406f66f84a1090b4ce829a332bb67cdfc49
+pkgver=0.16.0
+# GlassineOS/boot main (boot#131 to #142)
+_commit=f9c12335c787452a288bd2bd46c509f3ba76b384
 pkgrel=0
 pkgdesc="GlassineOS deployments: read-only bases, tried updates, reset, hibernation"
 url="https://github.com/GlassineOS/boot"
-arch="noarch"
+arch="aarch64 x86_64"
 license="GPL-2.0-or-later"
 # debugfs and filefrag are in e2fsprogs-extra; ash, flock, awk and blkid in busybox;
 # developer mode: udhcpd (busybox-extras), sshd and ssh-keygen (openssh-server, whose
 # own sshd service stays off); the first start: btrfs-progs (resize) and e2fsprogs (mke2fs,
 # dumpe2fs); the hibernate picture: gspl-encode. device-onyx-noteair before 4 shipped its own
 # glassine-device-seed.
-depends="apk-tools btrfs-progs gspl-encode busybox busybox-extras e2fsprogs e2fsprogs-extra openrc openssh-server
+depends="apk-tools btrfs-progs gspl-encode busybox busybox-extras e2fsprogs e2fsprogs-extra musl openrc openssh-server
 	!device-onyx-noteair<4"
 # the tests need privileged Docker (real btrfs and overlayfs); they run in boot's CI.
-# !tracedeps: no automatic provides, or /usr/sbin/apk would provide cmd:apk and
-# conflict with apk-tools (scripts only: the depends above are complete)
+# !tracedeps (musl by hand, for glassine-layer): no automatic provides, or /usr/sbin/apk would provide cmd:apk and
+# conflict with apk-tools (the depends above are complete)
 options="!check !tracedeps"
-subpackages="$pkgname-doc glassine-bootimg:_bootimg"
+subpackages="$pkgname-doc glassine-bootimg:_bootimg:noarch"
 install="$pkgname.post-install $pkgname.pre-deinstall glassine-bootimg.post-install glassine-bootimg.pre-deinstall"
 source="boot-$_commit.tar.gz::https://github.com/GlassineOS/boot/archive/$_commit.tar.gz"
 builddir="$srcdir/boot-$_commit"
+
+build() {
+	make glassine-layer
+}
 
 package() {
 	local f
@@ -144,6 +152,7 @@ package() {
 	done
 	ln -s glassine "$pkgdir"/usr/sbin/apk
 	install -Dm755 libexec/soft-start "$pkgdir"/usr/lib/glassine-boot/soft-start
+	install -Dm755 glassine-layer "$pkgdir"/usr/lib/glassine-boot/glassine-layer
 	for f in glassine-state.sh glassine-root.sh glassine-accounts.sh glassine-device.sh glassine-bootpart.sh; do
 		install -Dm644 lib/$f "$pkgdir"/usr/lib/glassine-boot/$f
 	done
@@ -172,5 +181,5 @@ _bootimg() {
 }
 
 sha512sums="
-9d21e4115aba31dd4222c069f990cbc88f8dc8a8286fdca1696c537b9dce5ec19b1c3d98f1e843f53ecce40ca0208c03ba15b311ffca553aad40f1a06cda7af6  boot-f522c406f66f84a1090b4ce829a332bb67cdfc49.tar.gz
+9272910275391f4f5d1f82d77849a9b2bd19f003c47db16ec64a10b5a77080b705a54adab968ba1dacd981eb3326359921d7ad44d48da4ae13d4703470622f40  boot-f9c12335c787452a288bd2bd46c509f3ba76b384.tar.gz
 "

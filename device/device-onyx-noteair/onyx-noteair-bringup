@@ -296,7 +296,8 @@ step_sound() {
 wireplumber_check() {
 	local p= i=0 u rd env="$RUN/wireplumber.env"
 	while :; do
-		p=$(pgrep -x wireplumber | head -n 1) && [ -n "$p" ] && break
+		# busybox pgrep -x does not match the running WirePlumber; its command line does
+		p=$(pgrep -f '^/usr/bin/wireplumber' | head -n 1) && [ -n "$p" ] && break
 		[ $i -ge 60 ] && { log "no session WirePlumber"; return 0; }
 		sleep 2; i=$((i + 1))
 	done

@@ -36,8 +36,11 @@ makedepends="json-c-dev pkgconf wayland-dev python3 py3-numpy py3-fonttools"
 # make check: the engine's unit tests, the features and characters against the trainer's
 # Python (numpy only), the contract against a tiny test model; no trained model needed;
 # the font against fontTools, HarfBuzz's shaper and fontconfig
-# the service's tests run its interface against the schema (py3-jsonschema)
-checkdepends="python3 py3-numpy py3-fonttools harfbuzz-utils fontconfig py3-jsonschema"
+# the service's tests run its interface against the schema (py3-jsonschema); the samples
+# app's layout tests import its GTK 4 modules (py3-cairo, py3-gobject3, gtk4.0, glassine_ui;
+# the window test is off without GLASSINE_HWSAMPLES_WINDOW_TEST)
+checkdepends="python3 py3-numpy py3-fonttools harfbuzz-utils fontconfig py3-jsonschema
+	py3-cairo py3-gobject3 py3-glassine-ui>=1.9.0-r1 gtk4.0 graphene"
 subpackages="$pkgname-doc $pkgname-dev $pkgname-libs $pkgname-samples:samples:noarch
 	$pkgname-service:service:noarch py3-$pkgname:py3:noarch"
 source="handwriting-$_commit.tar.gz::$url/archive/$_commit.tar.gz

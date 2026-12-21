@@ -18,3 +18,7 @@ glassine/glassine-shell
 glassine/glassine-installer-window
 glassine/glassine-predict-judge
 glassine/glassine-predict-model
+glassine/glassine-assistant
+glassine/glassine-planner
+glassine/glassine-handwriting-model8
+glassine/glassine-handwriting-chars-de

@@ -17,9 +17,9 @@
 # next start (glassine-deploy calls glassine-start-picture).
 # The glassine-zram service isn't enabled here: an image adds it to a runlevel.
 pkgname=glassine-shell
-pkgver=0_git20261213
-# GlassineOS/shell main (the restore point and clearer update messages, shell#121; colour screens, ornaments, Autograph as the font, shell#122)
-_commit=249de18909a7405a9d48169300c7409e760966f1
+pkgver=0_git20261221
+# GlassineOS/shell main (WirePlumber started again when it dropped a late sound card, shell#126; pen defaults, shell#124; scrclose thaw, shell#123)
+_commit=8e1d37df0e35a5c0e8c1568c69a11c36a21e6211
 # google/fonts, as in the shell's fonts/fetch-fonts.sh
 _gf=https://raw.githubusercontent.com/google/fonts/0b58fb370093f9a9f4ff785d94405710b79de67c/ofl
 pkgrel=0
@@ -128,7 +128,7 @@ fonts() {
 }
 
 sha512sums="
-27a3a17229a0bfc26c3a02a7cafb44437ba8a11c6455e1e99a88c0ebf9116aba0756265e72cd50473215924e6e704dd9fe31be5ed7aa73bed550155064c4deca  shell-249de18909a7405a9d48169300c7409e760966f1.tar.gz
+2b2800fb6f0c99a660759909d5ff6bdac0b8ce2ee0dc4b5879706fc45c5e01334d28df930170eb343e6aa2fb00309b2f0cda6028bf83e7c68d518f6b6e3f1435  shell-8e1d37df0e35a5c0e8c1568c69a11c36a21e6211.tar.gz
 f6227ae0b96a951e5282babc44864893e92d12f6dcfe8c8bd7b548ca0f239bc71fc88ad17ddb5de45fc36a38896e1dbe1075a3260562a13db733a18e820f1442  IBMPlexSans-VF.ttf
 cea00ba67a618a50f318ed0baa07085e1dffe1ab90875ed7b5295d81040a62b6d71f08b1c416d78c0ebff324676c778855ac90d595082a8eb222dc7afb31d552  IBMPlexMono-Regular.ttf
 8bc228f89d2045902e2dc71387a6bef978d6b1f27467c5419f0d405803d5037f0c157ec2dd40d95bcc5b93d9f17e59c0c00701f88a1ffb18a9050d2564cf19a2  IBMPlexMono-Medium.ttf

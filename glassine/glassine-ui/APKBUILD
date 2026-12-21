@@ -5,9 +5,9 @@
 # the GTK/cairo programs (Settings, the first-run setup).
 pkgname=glassine-ui
 pkgver=1.9.0
-# GlassineOS/ui main (colour on a colour screen, the person's font, one pencil line)
-_commit=d08bdd32985f32156b3a421984ea091c91a8f0a8
-pkgrel=0
+# GlassineOS/ui main (glassine_ui for GTK 4 programs, ui#114; the pen's ink painter, ui#112)
+_commit=b710f413488411c8f31e5f5731a72bcc8f7eea65
+pkgrel=1
 pkgdesc="GlassineOS desktop look: the voices and the drawing built on them"
 url="https://github.com/GlassineOS/ui"
 arch="all"
@@ -24,8 +24,10 @@ checkdepends="
 	adwaita-icon-theme
 	font-dejavu
 	gtk+3.0
+	gtk4.0
 	py3-cairo
 	py3-gobject3
+	wayland-libs-client
 	"
 subpackages="$pkgname-dev py3-$pkgname:py3:noarch"
 source="ui-$_commit.tar.gz::https://github.com/GlassineOS/ui/archive/$_commit.tar.gz"
@@ -47,10 +49,10 @@ package() {
 py3() {
 	pkgdesc="GlassineOS desktop look for Python/cairo programs (glassine_ui)"
 	# draws the pencil's lines with the library's private calls: the same version
-	depends="$pkgname=$pkgver-r$pkgrel gtk+3.0 pango py3-cairo py3-gobject3 python3"
+	depends="$pkgname=$pkgver-r$pkgrel gtk+3.0 pango py3-cairo py3-gobject3 python3 wayland-libs-client"
 	amove usr/lib/python3*
 }
 
 sha512sums="
-fdbdc70c5dd4ea24846a8d51ee5ddf7719d9a10fafca655984bbe58e4f95c9adad22356484c05e023de43850bce3ef81b7fb93e17eb12d1bb79d02145557191b  ui-d08bdd32985f32156b3a421984ea091c91a8f0a8.tar.gz
+eff0f8eb72e4aca6eb1e27319da277fce6e86c0234801fbdef5d292eb4925373aa4e32414eb7fc19c4f217ca6db5b3515b75db1bf1d28dbae6ea0d08fca7dbb8  ui-b710f413488411c8f31e5f5731a72bcc8f7eea65.tar.gz
 "

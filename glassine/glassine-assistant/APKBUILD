@@ -20,10 +20,10 @@
 pkgname=glassine-assistant
 pkgver=0_git20261221
 # GlassineOS/assistant main
-_commit=a7aead34cf6d2ba1ce3ef99a489dadd27683d934
+_commit=01d066bacba9027336e0f8ec13b238a558e962bf
 # GlassineOS/llama.cpp, the commit engine/llama.cpp of that commit is
-_llama=9ae5701a2f139b6b56107620bfec96bbda7b1c70
-pkgrel=0
+_llama=f12d604559a336d3801bd58a6161c632550e630c
+pkgrel=1
 pkgdesc="GlassineOS on-device assistant: service, client, app and engine"
 url="https://github.com/GlassineOS/assistant"
 arch="aarch64 x86_64"
@@ -116,6 +116,6 @@ app() {
 }
 
 sha512sums="
-5fdfba333c8487bc720827dd51d83d56e27faa0b73a5ac72a3fc439813aad94012ac4701e4a2c9b9635389e503b78c043bc0e2d956bb9a2ef766cfe95330e9e5  assistant-a7aead34cf6d2ba1ce3ef99a489dadd27683d934.tar.gz
-e467880b581abfb115a55187de1dca6dbff092c2ba4a0b43f21a14ac63ce1af2614783fc0defd18ca6e45aa763d844a1296486d6b1e7077533b40ac4d75ffc99  llama.cpp-9ae5701a2f139b6b56107620bfec96bbda7b1c70.tar.gz
+7d448e8a30147fce9082fb278a56c8ac53e899c7cddd71933ef2fd168b2d0a2953aa14a0efadd78ed7e727e4361014ad50ab1f8161d1a7b488acae25cc5cf542  assistant-01d066bacba9027336e0f8ec13b238a558e962bf.tar.gz
+815b922f7518ae25d16918c5cec7640b532075ef520cd06b1b02d8ebdeb7b68d4e51aaa4b8885c554fe545940cf185c24d169abaad400f3933679b100b5d12e2  llama.cpp-f12d604559a336d3801bd58a6161c632550e630c.tar.gz
 "

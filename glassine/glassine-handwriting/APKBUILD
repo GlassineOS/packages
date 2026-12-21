@@ -65,8 +65,12 @@ check() {
 	# Autograph over the bases as packaged: valid in all three styles, every base character
 	HW_BIN="$builddir"/glassine-handwriting HW_BASE="$builddir"/base.jsonl \
 		HW_BASE_DE="$builddir"/base-de.jsonl python3 tests/test_letters.py AutographBase
-	# the samples app's flows against the recognizer just built (no toolkit needed)
-	make -C ../samples check HW_BIN="$builddir"/glassine-handwriting
+	# the samples app's flows against the recognizer just built (no toolkit needed). Not `make
+	# check` of samples: since the GTK 4 app its layout and writing tests open GTK windows (a
+	# window test of minutes on an X server), which the repository's CI runs, not this build
+	(cd ../samples && for t in test_samples test_warm test_letters test_see; do
+		HW_BIN="$builddir"/glassine-handwriting python3 tests/$t.py || return 1
+	done)
 	# the service and its interface (the pen interface end to end runs in the
 	# repository's CI, against sway's stand-in compositor)
 	make -C ../service check HW_BIN="$builddir"/glassine-handwriting

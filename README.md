@@ -12,7 +12,7 @@ It is published for two architectures, each a directory below that URL:
   GlassineOS/images (`glassine-common`, `desktop`, `device-uefi-pc`) install from here
   (`glassine-keys`, `glassine-deploy`, `glassine-reboot`, the desktop: `sway-glassine`,
   `glassine-shell`, `glassine-home`, `glassine-ui`, `wvkbd-glassine`, handwriting and its
-  model). PCs take everything else, Mesa included, from Alpine.
+  models, the planner, the assistant). PCs take everything else, Mesa included, from Alpine.
 
 Recipes for the Note Air's hardware (`forks/mesa`, `glassine-epdd`, `glassine-slot`,
 `qrtr-diag-sink`, `device-onyx-noteair`,

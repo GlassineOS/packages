@@ -1,0 +1,121 @@
+# Maintainer: Moritz Meißelbach <moritz@glassine.org>
+# The assistant, from GlassineOS/assistant: the service every app asks (session bus name
+# org.glassine.Assistant1, D-Bus activatable, started on the first request, leaves when idle),
+# its command line client, the app (a conversation with the model) and the engine behind the
+# service (C++ on our llama.cpp fork, GlassineOS/llama.cpp, the submodule engine/llama.cpp of
+# the assistant repository; the second source is the fork at the commit the assistant pins).
+#   glassine-assistant         the service and the client (glassine-assistant), the system
+#                              apps list, the schemas and the docs; pulls in the engine
+#   glassine-assistant-engine  /usr/libexec/glassine-assistant/engine and its libraries
+#   glassine-assistant-app     the app and its launcher entry
+# The engine: aarch64 is built for armv8-a (no dotprod, as the tablet's build); x86_64 is built
+# with one CPU backend per instruction set (libggml-cpu-*.so beside the engine, ggml's
+# GGML_CPU_ALL_VARIANTS) and the engine loads the best one for the processor it runs on, so
+# the package runs on any x86_64 and uses AVX2 and FMA where they exist.
+# NO MODEL: the package carries no model. The service answers every request `no-model` (and the
+# app says no model is installed) until the model's files are in place: a model.json (the
+# manifest) and the GGUF files it names, by default in /usr/share/glassine/assistant/
+# (configuration `model_manifest`, docs/service.md). The package that brings the model
+# writes the manifest.
+pkgname=glassine-assistant
+pkgver=0_git20261221
+# GlassineOS/assistant main
+_commit=a7aead34cf6d2ba1ce3ef99a489dadd27683d934
+# GlassineOS/llama.cpp, the commit engine/llama.cpp of that commit is
+_llama=9ae5701a2f139b6b56107620bfec96bbda7b1c70
+pkgrel=0
+pkgdesc="GlassineOS on-device assistant: service, client, app and engine"
+url="https://github.com/GlassineOS/assistant"
+arch="aarch64 x86_64"
+license="GPL-2.0-or-later AND MIT"
+depends="$pkgname-engine=$pkgver-r$pkgrel dbus"
+makedepends="
+	cairo-dev
+	cargo
+	clang-dev
+	clang-libclang
+	cmake
+	fontconfig-dev
+	git
+	glassine-ui-dev>=1.9.0
+	glib-dev
+	linux-headers
+	librsvg-dev
+	pango-dev
+	pipewire-dev
+	samurai
+	wayland-dev
+	libxkbcommon-dev
+	"
+subpackages="$pkgname-engine $pkgname-app"
+# the service's tests need a session bus and run in the assistant repository's CI; the engine
+# conformance test needs a model
+options="net !check"
+source="assistant-$_commit.tar.gz::$url/archive/$_commit.tar.gz
+	llama.cpp-$_llama.tar.gz::https://github.com/GlassineOS/llama.cpp/archive/$_llama.tar.gz
+	"
+builddir="$srcdir/assistant-$_commit"
+
+_libexec=/usr/libexec/glassine-assistant
+
+prepare() {
+	default_prepare
+	rmdir engine/llama.cpp 2>/dev/null || rm -rf engine/llama.cpp
+	mv "$srcdir/llama.cpp-$_llama" engine/llama.cpp
+	# the crates (and the UI library's Rust binding, a git dependency)
+	cargo fetch --locked
+}
+
+build() {
+	local flags="-DENGINE_SHARED=ON -DGGML_OPENMP=OFF -DGGML_NATIVE=OFF"
+	case "$CARCH" in
+	x86_64) flags="$flags -DENGINE_BACKEND_DL=ON" ;;
+	aarch64) flags="$flags -DGGML_CPU_ARM_ARCH=armv8-a" ;;
+	esac
+	cmake -S engine -B build-engine -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_CXX_FLAGS="$CXXFLAGS" -DCMAKE_C_FLAGS="$CFLAGS" \
+		$flags
+	cmake --build build-engine -j8 --target glassine-assistant-engine
+
+	# the Rust workspace, linked against the system's libglassine-ui and pipewire
+	export CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=8
+	make PREFIX=/usr build
+}
+
+package() {
+	export CARGO_NET_OFFLINE=true
+	make PREFIX=/usr DESTDIR="$pkgdir" install
+	# the app and its entry are the -app package's
+	mkdir -p "$srcdir/app/usr/bin" "$srcdir/app/usr/share/applications"
+	mv "$pkgdir"/usr/bin/glassine-assistant-app "$srcdir/app/usr/bin/"
+	mv "$pkgdir"/usr/share/applications/org.glassine.Assistant.desktop "$srcdir/app/usr/share/applications/"
+	rmdir "$pkgdir"/usr/share/applications 2>/dev/null || true
+
+	# the engine, with its libraries (and the CPU variants) beside it: it finds them there
+	local e="$srcdir/engine/$_libexec"
+	mkdir -p "$e"
+	cp -a build-engine/bin/*.so* "$e"/
+	install -m755 build-engine/glassine-assistant-engine "$e"/engine
+	strip "$e"/engine "$e"/*.so* 2>/dev/null || true
+}
+
+engine() {
+	pkgdesc="$pkgdesc (the engine and its libraries)"
+	depends=""
+	mkdir -p "$subpkgdir"/usr/libexec
+	mv "$srcdir/engine$_libexec" "$subpkgdir"/usr/libexec/
+}
+
+app() {
+	pkgdesc="$pkgdesc (the app)"
+	depends="$pkgname=$pkgver-r$pkgrel glassine-ui>=1.9.0"
+	install -Dm755 "$srcdir"/app/usr/bin/glassine-assistant-app -t "$subpkgdir"/usr/bin/
+	install -Dm644 "$srcdir"/app/usr/share/applications/org.glassine.Assistant.desktop \
+		-t "$subpkgdir"/usr/share/applications/
+}
+
+sha512sums="
+5fdfba333c8487bc720827dd51d83d56e27faa0b73a5ac72a3fc439813aad94012ac4701e4a2c9b9635389e503b78c043bc0e2d956bb9a2ef766cfe95330e9e5  assistant-a7aead34cf6d2ba1ce3ef99a489dadd27683d934.tar.gz
+e467880b581abfb115a55187de1dca6dbff092c2ba4a0b43f21a14ac63ce1af2614783fc0defd18ca6e45aa763d844a1296486d6b1e7077533b40ac4d75ffc99  llama.cpp-9ae5701a2f139b6b56107620bfec96bbda7b1c70.tar.gz
+"

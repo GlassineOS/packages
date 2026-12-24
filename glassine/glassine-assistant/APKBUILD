@@ -18,12 +18,12 @@
 # (configuration `model_manifest`, docs/service.md). The package that brings the model
 # writes the manifest.
 pkgname=glassine-assistant
-pkgver=0_git20261221
+pkgver=0_git20261224
 # GlassineOS/assistant main
-_commit=01d066bacba9027336e0f8ec13b238a558e962bf
+_commit=d2238a8695e971bde1451bc46462ff68d8493ea0
 # GlassineOS/llama.cpp, the commit engine/llama.cpp of that commit is
-_llama=f12d604559a336d3801bd58a6161c632550e630c
-pkgrel=1
+_llama=39a0e295e1af6a2299f299b07d2eeecb3f49f443
+pkgrel=0
 pkgdesc="GlassineOS on-device assistant: service, client, app and engine"
 url="https://github.com/GlassineOS/assistant"
 arch="aarch64 x86_64"
@@ -116,6 +116,6 @@ app() {
 }
 
 sha512sums="
-7d448e8a30147fce9082fb278a56c8ac53e899c7cddd71933ef2fd168b2d0a2953aa14a0efadd78ed7e727e4361014ad50ab1f8161d1a7b488acae25cc5cf542  assistant-01d066bacba9027336e0f8ec13b238a558e962bf.tar.gz
-815b922f7518ae25d16918c5cec7640b532075ef520cd06b1b02d8ebdeb7b68d4e51aaa4b8885c554fe545940cf185c24d169abaad400f3933679b100b5d12e2  llama.cpp-f12d604559a336d3801bd58a6161c632550e630c.tar.gz
+6b3b7494699ab9618a203053e763b07c3a8c231dae0eb7e5e85f055efc9e89d74019468263495d626d6f921dfc40c5245d6d7b35d5a20082ca49bea4c138e5c1  assistant-d2238a8695e971bde1451bc46462ff68d8493ea0.tar.gz
+e9c64d530b49ba8d908f875212931f9d7e26c29d75574cd52809daaaa56dd3a9097626baae058df9caf05efb463751db750224d117be35cbbe80a65f49a7696e  llama.cpp-39a0e295e1af6a2299f299b07d2eeecb3f49f443.tar.gz
 "

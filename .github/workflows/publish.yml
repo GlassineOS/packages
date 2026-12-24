@@ -142,11 +142,11 @@ jobs:
           - arch: aarch64
             runner: ubuntu-24.04-arm
             lock: lock
-            cap: 876609536 # 836 MiB
+            cap: 809500672 # 772 MiB
           - arch: x86_64
             runner: ubuntu-24.04
             lock: lock.x86_64
-            cap: 67108864 # 64 MiB
+            cap: 134217728 # 128 MiB
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 180
     environment: release

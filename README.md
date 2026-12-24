@@ -134,7 +134,7 @@ package name:
   whatever its age (the publish job reads the locks from a fresh clone; if the clone
   fails, only the 30 days hold, with a warning);
 - if an architecture's packages together exceed its share of the 900 MiB cap (aarch64
-  836 MiB, x86_64 64 MiB, `CAP` in `publish.yml`), its replaced versions that no lock
+  772 MiB, x86_64 128 MiB, `CAP` in `publish.yml`), its replaced versions that no lock
   names go, longest-replaced first; if the newest and the locked versions alone exceed
   it, the publish fails. The site job checks that the whole site stays under 900 MiB.
 

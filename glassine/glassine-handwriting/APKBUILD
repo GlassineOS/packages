@@ -21,9 +21,9 @@
 # (-libs, -dev) and py3-glassine-handwriting are the pen interface's client library
 # (docs/pen-interface.md).
 pkgname=glassine-handwriting
-pkgver=0_git20261221
-# GlassineOS/handwriting main (the samples app on GTK 4, handwriting#228, with the pen-history crash fix)
-_commit=cbf6001b6e28ce573315c2ae2fe00ab0fe91b7f4
+pkgver=0_git20261225
+# GlassineOS/handwriting main (0, 1 and 6 in plain text and two-digit numbers read better: handwriting#233, #234)
+_commit=6eef942a6e188e1e6716f3b56ec80735d7a7e6b0
 _gf=https://raw.githubusercontent.com/google/fonts/0b58fb370093f9a9f4ff785d94405710b79de67c/ofl
 pkgrel=0
 pkgdesc="GlassineOS handwriting recognizer"
@@ -110,7 +110,7 @@ samples() {
 }
 
 sha512sums="
-33fb379da69d0d94c6293b693b0496b6e6840fd692d3d7d541ae1029d8f352e1fdb1581341ed2322ce8abccf059f24d64dd57ded85e7c3b36dc8c3423c91998d  handwriting-cbf6001b6e28ce573315c2ae2fe00ab0fe91b7f4.tar.gz
+6db674d3c5f08988a670fa5dff6a70f6e95bfc9bf61a77066d396d811a453107375cdb39db243905e4e1ffe2d656829389e8d21951c36cc8b274b82cef90cff4  handwriting-6eef942a6e188e1e6716f3b56ec80735d7a7e6b0.tar.gz
 9c48be00cf86765639724b93e4f3525330c93cea4825d0cff19cd43d52b0317db764b5173055210cdb303c2857bf426dd3c86f113fc45fbe0ab75888a79334db  Kalam-Regular.ttf
 eae53aa2ac365f68cf77751d2ceca71b7ac78d48bd606a987754742926caeafb811e9bc1b9c69183a83f971a7c9cc388c56195392a87486aa167186e691f1eab  Kalam-OFL.txt
 aa39eadaddd5bca62854b13600167be9f3c8ee1a1f8e24c7058735c11d7411b22a7765bab261e8d3a5b5cfa42b83d915f2fa211e05e54956a5b28271c9555b14  EduSABeginner.ttf

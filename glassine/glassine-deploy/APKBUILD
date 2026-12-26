@@ -110,10 +110,13 @@
 # deployment has too are stored once (glassine-layer, compiled: the package has an architecture now), leftover
 # downloads and, when it has to be, the previous deployment make room; update reports what is missing; a
 # rollback isn't undone by the periodic job.
+# 0.17.0 (boot#143): disks without partition names (MBR): PARTUUID=<id> in board.conf and
+# deploy.conf; WRITE_MIN_SECTOR, a sector below which nothing is written; CMDLINE_MAX and
+# CMDLINE_MAX_WORDS, a boot loader's limits; boot images with a 32-bit ARM zImage.
 pkgname=glassine-deploy
-pkgver=0.16.0
-# GlassineOS/boot main (boot#131 to #142)
-_commit=f9c12335c787452a288bd2bd46c509f3ba76b384
+pkgver=0.17.0
+# GlassineOS/boot main (boot#131 to #143)
+_commit=50b28cd4af27578a9d4e5f59a8b66bf1bc80ea9a
 pkgrel=0
 pkgdesc="GlassineOS deployments: read-only bases, tried updates, reset, hibernation"
 url="https://github.com/GlassineOS/boot"
@@ -181,5 +184,5 @@ _bootimg() {
 }
 
 sha512sums="
-9272910275391f4f5d1f82d77849a9b2bd19f003c47db16ec64a10b5a77080b705a54adab968ba1dacd981eb3326359921d7ad44d48da4ae13d4703470622f40  boot-f9c12335c787452a288bd2bd46c509f3ba76b384.tar.gz
+1b786335f75adf6a1f50283982ccfb9ca976d5c6540a5444a6857ccb303833ffcf1c510c143f24d1be8aa7906c05259d58638af54e6b97c07d897798e85b0912  boot-50b28cd4af27578a9d4e5f59a8b66bf1bc80ea9a.tar.gz
 "

@@ -4,6 +4,9 @@
 # Alpine's recipe (community/koreader in edge, 2026.07.2-r0) and its source. Alpine
 # publishes x86_64 and aarch64 and leaves armv7 out ("Tests fail, segmentation fault");
 # this package is for armv7 only, so the other devices keep Alpine's own.
+# Built for a Cortex-A9 with NEON (the Reader's i.MX6SL), as KOReader's own packages for
+# readers with that processor: its default, -march=native, is the build machine's, and
+# would crash there.
 pkgname=koreader
 pkgver=2026.07.2
 pkgrel=0
@@ -45,6 +48,8 @@ builddir="$srcdir"/$pkgname-v$pkgver
 # has vendored copies of system libraries
 sonameprefix="$pkgname:"
 
+_cpu="-march=armv7-a -mtune=cortex-a9 -mfpu=neon -mthumb -mfloat-abi=hard"
+
 prepare() {
 	default_prepare
 
@@ -57,11 +62,11 @@ build() {
 	export PATH="$PATH":/usr/lib/ninja-build/bin
 
 	# default target is emulator build
-	make TARGET= KODEBUG= VERBOSE=
+	make TARGET= KODEBUG= VERBOSE= TARGET_CFLAGS="$_cpu"
 }
 
 check() {
-	KODEBUG= TARGET= VERBOSE= ./base/utils/fake_tty.py make --assume-old=base testfront
+	KODEBUG= TARGET= VERBOSE= ./base/utils/fake_tty.py make TARGET_CFLAGS="$_cpu" --assume-old=base testfront
 }
 
 package() {
@@ -78,6 +83,11 @@ package() {
 
 	# delete debug files
 	find "$pkgdir" -name '*.dbg' -delete
+
+	# nothing in it may need more than an ARMv7 processor
+	local bad
+	bad=$(find "$pkgdir" -type f -exec sh -c 'readelf -A "$1" 2>/dev/null | grep -q "Tag_CPU_arch: v[89]" && echo "$1"' _ {} \;)
+	[ -z "$bad" ] || { error "built for a newer processor: $bad"; return 1; }
 
 	# version information
 	echo "v$pkgver" > "$pkgdir"/usr/lib/koreader/git-rev

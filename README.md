@@ -143,6 +143,8 @@ package name:
   it, the publish fails. The site job checks that the whole site stays under 900 MiB.
 
 A version rebuilt under the same version string replaces the published file, as before.
+Raise `pkgrel` with every change to a recipe, also one that only adds an architecture: the publish
+rebuilds the package for all of them, and a cached copy of the old file then fails its checksum.
 `scripts/test-retain.sh` checks the rule on made-up indexes (the `build` workflow runs it).
 
 Sizes, measured 2026-11-15: the site holds 49 packages, 97 MiB. The largest are

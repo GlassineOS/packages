@@ -1,0 +1,17 @@
+The Reader has no graphics chip. SDL takes the OpenGL renderer all the same, which Mesa
+then draws on the processor: 302 MB for an open book, 125 MB with SDL's own software
+renderer (measured on emulated armv7, 2026-12-27). Set either variable to choose another.
+
+--- a/platform/common/koreader.sh
++++ b/platform/common/koreader.sh
+@@ -5,6 +5,10 @@
+ # writable storage: ${HOME}/.config/koreader.
+ export KO_MULTIUSER=1
+ 
++# drawn on the processor, without OpenGL
++export SDL_RENDER_DRIVER="${SDL_RENDER_DRIVER:-software}"
++export SDL_FRAMEBUFFER_ACCELERATION="${SDL_FRAMEBUFFER_ACCELERATION:-0}"
++
+ # Working directory.
+ KOREADER_DIR="$(dirname "$(realpath "$0")")"
+ 

@@ -2,7 +2,8 @@
 # Maintainer: Moritz Meißelbach <moritz@glassine.org>
 # KOReader for 32-bit ARM, the reading app of the Reader (GlassineOS/images spec 006).
 # Alpine's recipe (community/koreader in edge, 2026.07.2-r0) and its source. Alpine
-# publishes x86_64 and aarch64 and leaves armv7 out ("Tests fail, segmentation fault");
+# publishes x86_64 and aarch64 and leaves armv7 out ("Tests fail, segmentation fault"):
+# musl-32bit-types.patch fixes the cause;
 # this package is for armv7 only, so the other devices keep Alpine's own.
 # Built for a Cortex-A9 with NEON (the Reader's i.MX6SL), as KOReader's own packages for
 # readers with that processor: its default, -march=native, is the build machine's, and
@@ -41,6 +42,7 @@ makedepends="
 source="
 	https://ayakael.net/api/packages/mirrors/generic/koreader/v$pkgver/koreader-v$pkgver.tar.gz
 	koreader-sh-enable-ko-multiuser.patch
+	musl-32bit-types.patch
 	"
 subpackages="$pkgname-doc"
 builddir="$srcdir"/$pkgname-v$pkgver
@@ -96,4 +98,5 @@ package() {
 sha512sums="
 e5abe05efa0d36ab3933f7838481d20c1113d9f481a82cc600b9b3786afd0c7c3a7f7f2d0d48806c3a885bdf9f66d749857aeb37c7419dc3b017d5fcc6c67844  koreader-v2026.07.2.tar.gz
 e5f12aecd9ae4ff8b10a9f81dbdd60d43e3d79d54093febe7539ba4831b3327fcfd70b3b5daa70ec74881849c1907abdec8545a52ff15613a3442edc6c430df0  koreader-sh-enable-ko-multiuser.patch
+ab284af3976544fd555a946ba27964b45bb8afd540ebb545e4f8ba0026d98e92772da65c2044aa795b31f28e4ce365cb10035dea7042ee4f0d6077c602dfe143  musl-32bit-types.patch
 "

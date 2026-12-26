@@ -9,7 +9,7 @@
 # noarch or ARCH, and no !ARCH), and, if arches/ARCH exists, the recipe is listed there.
 # With --arch, a change to a recipe that touches only its arch= line builds nothing for
 # an ARCH it already built for (the published packages stay as they are); it builds
-# for an ARCH it adds.
+# for an ARCH it adds. A recipe that arches/ARCH lists since BASE is built too, changed or not.
 set -eu
 cd "$(dirname "$0")/.."
 arch=
@@ -32,6 +32,14 @@ allows() {
 listed() {
 	[ -f "arches/$arch" ] || return 0
 	grep -v '^#' "arches/$arch" | grep -qxF "$1"
+}
+
+# listed for $arch at HEAD, but not yet at BASE
+newly_listed() {
+	[ -n "$arch" ] && [ -f "arches/$arch" ] || return 0
+	git show "$base:arches/$arch" > /dev/null 2>&1 || return 0
+	git show "$base:arches/$arch" | grep -v '^#' |
+		{ cat; echo /; } | grep -vxFf - "arches/$arch" | grep -v '^#' || :
 }
 
 # the directories on stdin, in their order, except that a recipe comes after those it
@@ -77,7 +85,8 @@ if [ "$base" = all ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
 	all=1
 	dirs=$(for f in ./*/*/APKBUILD; do [ -f "$f" ] && dirname "${f#./}"; done)
 else
-	dirs=$(git diff --name-only "$base" "$head" -- keys device glassine forks | cut -d/ -f1,2 | sort -u)
+	new=$(newly_listed)
+	dirs=$({ git diff --name-only "$base" "$head" -- keys device glassine forks | cut -d/ -f1,2; echo "$new"; } | sort -u)
 fi
 for top in keys glassine forks device; do
 	for d in $dirs; do
@@ -85,7 +94,7 @@ for top in keys glassine forks device; do
 		if [ -n "$arch" ]; then
 			listed "$d" && allows < "$d/APKBUILD" || continue
 			# only arch= changed, and the recipe built for $arch before: nothing new
-			if [ -z "$all" ] &&
+			if [ -z "$all" ] && ! echo "$new" | grep -qxF "$d" &&
 				[ "$(git diff --name-only "$base" "$head" -- "$d")" = "$d/APKBUILD" ] &&
 				git show "$base:$d/APKBUILD" 2>/dev/null | allows &&
 				[ "$(git show "$base:$d/APKBUILD" | grep -v '^arch=')" = \

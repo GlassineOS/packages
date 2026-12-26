@@ -39,6 +39,15 @@ printf 'device/kern\n' >> "$T/arches/x86_64"
 g commit -q -am list
 check "arch-only, x86_64 newly allowed" "$(ch --arch x86_64 HEAD~2)" "device/kern"
 
+# a recipe the list gains is built, though the recipe itself didn't change
+printf 'glassine/panel\n' > "$T/arches/armv7"
+g add -A
+g commit -q -m "a list of its own"
+printf 'glassine/tool\n' >> "$T/arches/armv7"
+g commit -q -am "one more"
+check "newly listed, armv7" "$(ch --arch armv7 HEAD~1)" "glassine/tool"
+check "newly listed for armv7, not for x86_64" "$(ch --arch x86_64 HEAD~1)" ""
+
 # a real change beside arch=
 sed -i 's/^pkgver=.*/pkgver=2/; s/^arch=.*/arch="all"/' "$T/glassine/panel/APKBUILD"
 printf 'x\n' > "$T/glassine/tool/extra.patch"

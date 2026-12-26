@@ -1,0 +1,66 @@
+KOReader calls the C library with structures it describes itself. For 32-bit ARM they are
+glibc's, with 32-bit times and file offsets. musl has 64-bit ones: clock_gettime wrote 16
+bytes into KOReader's 8 and corrupted its heap (the crashes in the tests), and lseek read
+its offset from the wrong registers (no translation loaded). For the armv7 package only:
+on 64-bit machines the types were 64 bits wide already.
+
+--- a/base/ffi/linux_input_h.lua	2026-12-26 23:42:49.025423622 +0100
++++ b/base/ffi/linux_input_h.lua	2026-12-26 23:42:49.041754755 +0100
+@@ -68,7 +68,7 @@
+ typedef unsigned short __u16;
+ typedef int __s32;
+ struct input_event {
+-  struct timeval time;
++  struct { unsigned long tv_sec; unsigned long tv_usec; } time; /* the kernel's, not timeval */
+   __u16 type;
+   __u16 code;
+   __s32 value;
+--- a/base/ffi/posix_h.lua	2026-12-26 23:42:49.025391681 +0100
++++ b/base/ffi/posix_h.lua	2026-12-26 23:42:49.041679782 +0100
+@@ -123,7 +123,7 @@
+ static const unsigned CLOCK_REALTIME_COARSE = 5;
+ typedef int clockid_t;
+ static const unsigned FIONREAD = 21531;
+-typedef long suseconds_t;
++typedef int64_t suseconds_t; /* musl, 32-bit: 64-bit times */
+ ]]
+ elseif --[[ macos ]] platform == 0x80 then
+ ffi.cdef[[
+@@ -134,7 +134,7 @@
+ ]]
+ end
+ 
+-ffi.cdef[[ typedef long time_t; ]]
++ffi.cdef[[ typedef int64_t time_t; ]]
+ 
+ if --[[ android_arm|android_arm64|android_x64|android_x86|macos ]] bit.band(platform, 0x8f) ~= 0 then
+ ffi.cdef[[ typedef uint32_t useconds_t; ]]
+@@ -154,7 +154,7 @@
+ ]]
+ 
+ if --[[ linux_arm|linux_arm64|linux_x64 ]] bit.band(platform, 0x70) ~= 0 then
+-ffi.cdef[[ typedef long blkcnt_t; ]]
++ffi.cdef[[ typedef int64_t blkcnt_t; ]]
+ elseif --[[ macos ]] platform == 0x80 then
+ ffi.cdef[[ typedef int64_t blkcnt_t; ]]
+ end
+@@ -187,7 +187,7 @@
+ 
+ if --[[ android_arm|android_arm64|android_x64|android_x86|linux_arm|linux_arm64|linux_x64 ]] bit.band(platform, 0x7f) ~= 0 then
+ ffi.cdef[[
+-typedef long off_t;
++typedef int64_t off_t;
+ typedef int pid_t;
+ ]]
+ elseif --[[ macos ]] platform == 0x80 then
+@@ -205,8 +205,8 @@
+ 
+ if --[[ android_arm|android_arm64|android_x64|android_x86|linux_arm|linux_arm64|linux_x64 ]] bit.band(platform, 0x7f) ~= 0 then
+ ffi.cdef[[
+-typedef unsigned long fsblkcnt_t;
+-typedef unsigned long fsfilcnt_t;
++typedef uint64_t fsblkcnt_t;
++typedef uint64_t fsfilcnt_t;
+ ]]
+ elseif --[[ macos ]] platform == 0x80 then
+ ffi.cdef[[

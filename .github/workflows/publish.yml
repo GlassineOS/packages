@@ -143,12 +143,12 @@ jobs:
           - arch: aarch64
             runner: ubuntu-24.04-arm
             lock: lock
-            cap: 792723456 # 756 MiB
+            cap: 641728512 # 612 MiB
           # 32-bit ARM, on the same runners (scripts/docker-build.sh)
           - arch: armv7
             runner: ubuntu-24.04-arm
             lock: lock.armv7
-            cap: 16777216 # 16 MiB
+            cap: 167772160 # 160 MiB
           - arch: x86_64
             runner: ubuntu-24.04
             lock: lock.x86_64

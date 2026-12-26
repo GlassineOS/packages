@@ -7,7 +7,7 @@
 pkgname=glassine-home
 pkgver=0_git20261226
 # GlassineOS/home main (the theme's colours, ornaments and the person's font, home#25)
-_commit=8144aef60bd47cb633a483d3598394564ae17966
+_commit=02f8fc16854ea4ade5e1a9cdb02c4304a6795e39
 pkgrel=0
 pkgdesc="GlassineOS Home screen and its widget runtime"
 url="https://github.com/GlassineOS/home"
@@ -73,5 +73,5 @@ thumbnailers() {
 	amove usr/bin/glassine-epub-thumbnailer usr/bin/glassine-pdf-thumbnailer usr/share/thumbnailers
 }
 sha512sums="
-d43fbe8fea65052f5f3b31e81a3a9e23a7b107f00433aa9b896ac7d867d267a7856cab735cffdda2cd2c07c991716943a7b74eabf18da154b828c422eb5e0b4b  home-8144aef60bd47cb633a483d3598394564ae17966.tar.gz
+43d19d662a307bedc03240879a13d882e10fcd58ba8fd6a7eb24b26554156dd4d991eeb7f8bbd53d9c7d95fc5f97e7a96df4bbc00926600182369ab3c47fff28  home-02f8fc16854ea4ade5e1a9cdb02c4304a6795e39.tar.gz
 "

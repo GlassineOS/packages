@@ -117,7 +117,7 @@ _commit=f9c12335c787452a288bd2bd46c509f3ba76b384
 pkgrel=0
 pkgdesc="GlassineOS deployments: read-only bases, tried updates, reset, hibernation"
 url="https://github.com/GlassineOS/boot"
-arch="aarch64 x86_64"
+arch="aarch64 armv7 x86_64"
 license="GPL-2.0-or-later"
 # debugfs and filefrag are in e2fsprogs-extra; ash, flock, awk and blkid in busybox;
 # developer mode: udhcpd (busybox-extras), sshd and ssh-keygen (openssh-server, whose

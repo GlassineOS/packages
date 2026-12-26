@@ -11,7 +11,7 @@ _commit=fce9cbadebe0652c397ca8dda13d4f072576d98a
 pkgrel=1
 pkgdesc="GlassineOS boot splash image writer and checker (image format 2)"
 url="https://github.com/GlassineOS/loader"
-arch="aarch64 x86_64"
+arch="aarch64 armv7 x86_64"
 license="GPL-2.0-or-later"
 # cargo: its crates (lz4_flex, sha2) are fetched in prepare
 makedepends="cargo"

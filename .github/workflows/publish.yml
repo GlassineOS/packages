@@ -1,4 +1,4 @@
-# Publish: for each architecture (aarch64, x86_64), build the changed packages signed
+# Publish: for each architecture (aarch64, armv7, x86_64), build the changed packages signed
 # with the repository key, add the packages of the live repository that
 # scripts/retain.sh keeps (earlier versions included, see README "Earlier versions"),
 # index, sign; then deploy both architectures as one site to Pages (pkgs.glassine.org).
@@ -61,6 +61,7 @@ jobs:
       deployments: read
     outputs:
       aarch64: ${{ steps.select.outputs.aarch64 }}
+      armv7: ${{ steps.select.outputs.armv7 }}
       x86_64: ${{ steps.select.outputs.x86_64 }}
       any: ${{ steps.select.outputs.any }}
     steps:
@@ -92,7 +93,7 @@ jobs:
           if [ -n "$deployed" ]; then echo "last Pages deployment: $deployed"
           else echo "::warning::no successful Pages deployment found: the indexes may be CDN copies"; fi
           any=
-          for a in aarch64 x86_64; do
+          for a in aarch64 armv7 x86_64; do
             for try in $(seq 45); do
               rm -f index.tar.gz headers
               code=$(curl -s -D headers -o index.tar.gz -w '%{http_code}' "$REPO_URL/$a/APKINDEX.tar.gz")
@@ -142,7 +143,12 @@ jobs:
           - arch: aarch64
             runner: ubuntu-24.04-arm
             lock: lock
-            cap: 809500672 # 772 MiB
+            cap: 792723456 # 756 MiB
+          # 32-bit ARM, on the same runners (scripts/docker-build.sh)
+          - arch: armv7
+            runner: ubuntu-24.04-arm
+            lock: lock.armv7
+            cap: 16777216 # 16 MiB
           - arch: x86_64
             runner: ubuntu-24.04
             lock: lock.x86_64
@@ -153,7 +159,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # every version a lock of GlassineOS/images main names stays published (stages/*/lock
-      # for aarch64, stages/*/lock.x86_64 for x86_64)
+      # for aarch64, stages/*/lock.<arch> for the others)
       - name: The images locks
         env:
           LOCK: ${{ matrix.lock }}
@@ -187,7 +193,8 @@ jobs:
           PACKAGES: ${{ needs.select.outputs[matrix.arch] }}
         run: |
           [ -n "$ABUILD_PRIVKEY" ] || { echo "::error::ABUILD_PRIVKEY missing in the release environment"; exit 1; }
-          [ "$(uname -m)" = "$ARCH" ] || { echo "::error::runner is $(uname -m), not $ARCH"; exit 1; }
+          want=$ARCH; [ "$ARCH" != armv7 ] || want=aarch64
+          [ "$(uname -m)" = "$want" ] || { echo "::error::runner is $(uname -m), not $want"; exit 1; }
           echo "$ARCH: ${PACKAGES:-nothing to build}"
           scripts/docker-build.sh --merge "$REPO_URL/$ARCH" --locks work/locks --cache work/published \
             $PACKAGES
@@ -202,7 +209,7 @@ jobs:
           retention-days: 1
           path: out/
 
-  # one site with both architectures (Pages replaces the whole site on each deploy)
+  # one site with all architectures (Pages replaces the whole site on each deploy)
   site:
     needs: build
     runs-on: ubuntu-24.04

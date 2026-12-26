@@ -50,6 +50,8 @@ jobs:
         include:
           - arch: aarch64
             runner: ubuntu-24.04-arm
+          - arch: armv7
+            runner: ubuntu-24.04-arm
           - arch: x86_64
             runner: ubuntu-24.04
     runs-on: ${{ matrix.runner }}
@@ -85,6 +87,8 @@ jobs:
           echo "packages: ${p:-none}"
       - name: Build
         if: steps.select.outputs.packages != ''
+        env:
+          ARCH: ${{ matrix.arch }}
         run: scripts/docker-build.sh ${{ steps.select.outputs.packages }}
       - uses: actions/upload-artifact@v7
         if: steps.select.outputs.packages != ''

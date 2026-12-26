@@ -17,8 +17,13 @@ pkgdesc="sway with the GlassineOS e-ink output backend, gestures, ink areas and 
 url="https://github.com/GlassineOS/sway"
 arch="all"
 license="MIT"
-# wlroots starts Xwayland for X clients
+# wlroots starts Xwayland for X clients. The Reader (armv7) has no X server
+# (GlassineOS/images specs/006)
+_xwayland=enabled
 depends="xwayland"
+case "$CARCH" in
+armv7) _xwayland=disabled; depends="" ;;
+esac
 makedepends="
 	basu-dev
 	cairo-dev
@@ -83,7 +88,7 @@ build() {
 		-Dwlroots:examples=false \
 		-Dwlroots:renderers=gles2 \
 		-Dwlroots:backends=drm,libinput \
-		-Dwlroots:xwayland=enabled \
+		-Dwlroots:xwayland=$_xwayland \
 		-Dwlroots:color-management=enabled \
 		-Dwlroots:session=enabled \
 		-Dwlroots:libliftoff=disabled \

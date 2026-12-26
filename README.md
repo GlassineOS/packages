@@ -5,9 +5,12 @@ CI that builds, signs and publishes them to
 
     https://pkgs.glassine.org/alpine/v3.24/glassine
 
-It is published for two architectures, each a directory below that URL:
+It is published for three architectures, each a directory below that URL:
 
 - `aarch64`: every recipe whose `arch=` allows it (the Note Air and everything on it);
+- `armv7`: only the recipes listed in `arches/armv7`: what the Reader, the small system for
+  32-bit e-readers, installs from here (GlassineOS/images `specs/006-reader-image`). Its
+  `sway-glassine` is built without Xwayland;
 - `x86_64`: only the recipes listed in `arches/x86_64`, which are what the PC stages of
   GlassineOS/images (`glassine-common`, `desktop`, `device-uefi-pc`) install from here
   (`glassine-keys`, `glassine-deploy`, `glassine-reboot`, the desktop: `sway-glassine`,
@@ -30,7 +33,7 @@ into `/etc/apk/keys/` and add this line to `/etc/apk/repositories`:
 
     https://pkgs.glassine.org/alpine/v3.24/glassine
 
-The line has no architecture: apk adds it (`/aarch64`, `/x86_64`) itself. The site's landing page,
+The line has no architecture: apk adds it (`/aarch64`, `/armv7`, `/x86_64`) itself. The site's landing page,
 written by `scripts/site.sh`, says the same.
 
 ## Layout
@@ -42,7 +45,7 @@ written by `scripts/site.sh`, says the same.
 | `glassine/` | our own software |
 | `forks/` | patched upstream software, renamed and installed beside the original (`sway-glassine` installs `/usr/bin/sway-glassine`, Alpine's `sway` stays), or an Alpine recipe rebuilt with our patches under Alpine's names (`mesa`); also one package of our own, `mesa-flatpak-glassine`, which ships the Flatpak GL extension bundles (see Flatpak GL extension below) |
 | `flatpak/` | Flatpak builds that devices get through a package here (see below) |
-| `arches/` | `x86_64`: the recipes published for x86_64 (see above) |
+| `arches/` | `armv7`, `x86_64`: the recipes published for each (see above) |
 | `scripts/` | build, pin, changed, docker-build, retain (which published versions stay) and site (landing page) scripts, see Building and CI |
 | `.github/` | the workflows (`build`, `publish`, `checksum`, `flatpak-gl`, `safety`) and `dependabot.yml` |
 
@@ -74,7 +77,8 @@ installed system to the new repository line on upgrade.
 builds in a clean `alpine:3.24` container into `out/alpine/v3.24/glassine/<arch>/`,
 signed with a throwaway key unless `ABUILD_PRIVKEY` holds the repository key. The
 packages are of the host's architecture: aarch64 on an arm64 host, x86_64 on an x86-64
-host. For aarch64 on another host use an arm64 machine (the kernel takes hours under
+host. `ARCH=armv7` builds for 32-bit ARM on an arm64 host whose processor runs 32-bit
+programs (GitHub's arm64 runners, where CI builds it). For aarch64 on another host use an arm64 machine (the kernel takes hours under
 QEMU). Pin a source with `scripts/pin-source.sh URL [NAME]` (fails on HTTP
 errors and broken archives; the `checksum` workflow runs it on a GitHub runner when
 GitHub rate-limits your network). `scripts/changed.sh [--arch ARCH] BASE` lists what changed since `BASE`, in build
@@ -121,7 +125,7 @@ architecture without a published repository, build them together).
 ## Earlier versions
 
 GlassineOS/images installs the exact versions its locks name (`stages/*/lock` for
-aarch64, `stages/*/lock.x86_64` for x86_64), and
+aarch64, `stages/*/lock.<arch>` for the others), and
 only a lock refresh moves them, so a publish must not take a locked version away. The
 repository therefore keeps earlier versions beside the newest in the same signed
 `APKINDEX` (apk takes several versions of one name: `apk add name` installs the newest,
@@ -134,7 +138,7 @@ package name:
   whatever its age (the publish job reads the locks from a fresh clone; if the clone
   fails, only the 30 days hold, with a warning);
 - if an architecture's packages together exceed its share of the 900 MiB cap (aarch64
-  772 MiB, x86_64 128 MiB, `CAP` in `publish.yml`), its replaced versions that no lock
+  756 MiB, armv7 16 MiB, x86_64 128 MiB, `CAP` in `publish.yml`), its replaced versions that no lock
   names go, longest-replaced first; if the newest and the locked versions alone exceed
   it, the publish fails. The site job checks that the whole site stays under 900 MiB.
 

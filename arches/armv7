@@ -1,0 +1,8 @@
+# The recipes published for armv7 (scripts/changed.sh --arch armv7): what the Reader
+# stages of GlassineOS/images install from this repository (its specs/006). Everything
+# else stays off 32-bit ARM.
+keys/glassine-keys
+glassine/gspl-encode
+glassine/glassine-deploy
+glassine/glassine-reboot
+forks/sway-glassine

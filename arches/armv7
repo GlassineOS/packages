@@ -6,3 +6,7 @@ glassine/gspl-encode
 glassine/glassine-deploy
 glassine/glassine-reboot
 forks/sway-glassine
+glassine/glassine-ui
+forks/wvkbd-glassine
+glassine/glassine-shell
+glassine/glassine-home

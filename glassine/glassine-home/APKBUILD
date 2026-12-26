@@ -5,9 +5,9 @@
 # (glassine-home-run). The session (glassine-shell) starts it as the home app (app_id
 # glassine-home) and keeps it in sway's scratchpad.
 pkgname=glassine-home
-pkgver=0_git20261213
+pkgver=0_git20261226
 # GlassineOS/home main (the theme's colours, ornaments and the person's font, home#25)
-_commit=fa15b3fee89837b25b5743d8a8b10496549f118c
+_commit=02f8fc16854ea4ade5e1a9cdb02c4304a6795e39
 pkgrel=0
 pkgdesc="GlassineOS Home screen and its widget runtime"
 url="https://github.com/GlassineOS/home"
@@ -73,5 +73,5 @@ thumbnailers() {
 	amove usr/bin/glassine-epub-thumbnailer usr/bin/glassine-pdf-thumbnailer usr/share/thumbnailers
 }
 sha512sums="
-01419ae8c2e0365f0e3bf6afe054e605adb6e05e63adbe3d8bae8c0f4848a18c21f4f74f0ff7e0e606a2161f992cd7043ba2fd60ed231f0f9c0273d3b9c51335  home-fa15b3fee89837b25b5743d8a8b10496549f118c.tar.gz
+43d19d662a307bedc03240879a13d882e10fcd58ba8fd6a7eb24b26554156dd4d991eeb7f8bbd53d9c7d95fc5f97e7a96df4bbc00926600182369ab3c47fff28  home-02f8fc16854ea4ade5e1a9cdb02c4304a6795e39.tar.gz
 "

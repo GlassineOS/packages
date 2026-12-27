@@ -1,0 +1,179 @@
+On Wayland, KOReader's page goes to the window through shared memory (wayland-pixels.c)
+instead of OpenGL, which a processor without graphics chip takes seconds for. On the Reader
+(i.MX6SL, 792 MHz, 2026-12-27), a page turn: 2.3 s before, 0.4 s after; the start: 4 s and
+1.2 s to the window; memory: 159 MB and 80 MB.
+
+KOReader also waits for the size the compositor gives its window before it lays out
+anything: dialogs of the start were laid out for a larger window and ran off the screen.
+
+KOREADER_OPENGL=1 brings the old way back (it needs Mesa).
+
+diff -ur a/base/ffi/framebuffer_SDL3.lua b/base/ffi/framebuffer_SDL3.lua
+--- a/base/ffi/framebuffer_SDL3.lua	2026-12-27 11:47:32.382550464 +0100
++++ b/base/ffi/framebuffer_SDL3.lua	2026-12-27 11:47:32.398369603 +0100
+@@ -37,14 +37,15 @@
+     SDL.win_w = w or tonumber(output_w[0])
+     SDL.win_h = h or tonumber(output_h[0])
+ 
+-    if SDL.SDL.SDL_GetCurrentRenderOutputSize(SDL.renderer, output_w, output_h) then
++    local pixels_w, pixels_h = SDL.outputSize()
++    if pixels_w then
+         -- This is a workaround to obtain a simulacrum of real pixels in scenarios that marketing likes to refer to as "HiDPI".
+         -- The utterly deranged idea is to render things at 2x or 3x, so it can subsequently be scaled down in order to assure everything will always be at least a little bit blurry unless you happen to use exactly 2x or 3x, instead of the traditional methods of just rendering at the desired DPI that have worked perfectly fine in Windows and X11 for decades.
+         -- Contrary to claims by the blind that macOS is sharp, it's not.
+         -- Wayland is a bad derivative of macOS. Everything macOS does wrong it does worse.
+         -- tl;dr Use Windows or X11 if you value your eyes and sanity. Or *gulp* Android. And Sailfish of course.
+-        w = tonumber(output_w[0])
+-        h = tonumber(output_h[0])
++        w = pixels_w
++        h = pixels_h
+     else
+         w = SDL.win_w
+         h = SDL.win_h
+@@ -60,7 +61,7 @@
+     end
+ 
+     if SDL.texture then SDL.destroyTexture(SDL.texture) end
+-    SDL.texture = SDL.createTexture(w, h)
++    SDL.texture = not SDL.pixels and SDL.createTexture(w, h) or nil
+ 
+     self.bb:fill(BB.COLOR_WHITE)
+     self:refreshFull(0, 0, self:getWidth(), self:getHeight())
+@@ -108,6 +109,11 @@
+     -- x, y, w, h without rotation for SDL rectangle
+     local px, py, pw, ph = bb:getPhysicalRect(x, y, w, h)
+ 
++    if SDL.pixels and not bb_emu then
++        SDL.pixels.wayland_pixels_show(ffi.cast("const uint8_t *", bb.data), tonumber(bb.stride), bb.w, bb.h, px, py, pw, ph)
++        return
++    end
++
+     -- A viewport is a Blitbuffer object that works on a rectangular
+     -- subset of the underlying memory without allocating new memory.
+     local bb_rect = bb:viewport(x, y, w, h)
+@@ -165,7 +171,11 @@
+ end
+ 
+ function framebuffer:close()
+-    SDL.SDL.SDL_DestroyRenderer(SDL.renderer)
++    if SDL.pixels then
++        SDL.pixels.wayland_pixels_close()
++    else
++        SDL.SDL.SDL_DestroyRenderer(SDL.renderer)
++    end
+     SDL.SDL.SDL_Quit()
+ end
+ 
+diff -ur a/base/ffi/SDL3.lua b/base/ffi/SDL3.lua
+--- a/base/ffi/SDL3.lua	2026-12-27 11:47:32.382550464 +0100
++++ b/base/ffi/SDL3.lua	2026-12-27 11:47:32.398031187 +0100
+@@ -79,6 +79,64 @@
+ end
+ 
+ -- initialization for both input and eink output
++-- Wayland: the page goes to the window through shared memory (wayland-pixels.c).
++-- SDL would draw it with OpenGL, which takes a processor without graphics chip seconds.
++ffi.cdef[[
++uint32_t SDL_GetWindowProperties(SDL_Window *);
++void *SDL_GetPointerProperty(uint32_t, const char *, void *);
++bool SDL_GetWindowSizeInPixels(SDL_Window *, int *, int *);
++void SDL_FlushEvent(uint32_t);
++void SDL_PumpEvents(void);
++void SDL_Delay(uint32_t);
++int wayland_pixels_open(void *, void *);
++int wayland_pixels_show(const uint8_t *, int, int, int, int, int, int, int);
++void wayland_pixels_close(void);
++]]
++local SDL_WINDOW_EXTERNAL_GRAPHICS_CONTEXT = 0x800
++
++local function openPixels()
++    local ok, lib = pcall(ffi.load, "libs/libkoreader-wayland-pixels.so")
++    if not ok then return end
++    local props = SDL.SDL_GetWindowProperties(S.screen)
++    if lib.wayland_pixels_open(SDL.SDL_GetPointerProperty(props, "SDL.window.wayland.display", nil),
++                               SDL.SDL_GetPointerProperty(props, "SDL.window.wayland.surface", nil)) == 1 then
++        return lib
++    end
++end
++
++-- The size of the drawing in real pixels, nil if unknown.
++function S.outputSize()
++    local w, h = ffi.new("int[1]"), ffi.new("int[1]")
++    local ok
++    if S.pixels then
++        ok = SDL.SDL_GetWindowSizeInPixels(S.screen, w, h)
++    else
++        ok = SDL.SDL_GetCurrentRenderOutputSize(S.renderer, w, h)
++    end
++    if ok then return tonumber(w[0]), tonumber(h[0]) end
++end
++
++-- A tiling compositor gives the window its size once it shows something. Wait for that, so
++-- that the first page and its dialogs are laid out once and for the right size.
++local function settleSize()
++    local w, h = ffi.new("int[1]"), ffi.new("int[1]")
++    local pw, ph = S.outputSize()
++    local blank = ffi.new("uint8_t[?]", pw * ph * 4)
++    ffi.fill(blank, pw * ph * 4, 0xff)
++    S.pixels.wayland_pixels_show(blank, pw * 4, pw, ph, 0, 0, pw, ph)
++    for _ = 1, 40 do
++        SDL.SDL_PumpEvents()
++        SDL.SDL_GetWindowSize(S.screen, w, h)
++        if tonumber(w[0]) ~= S.win_w or tonumber(h[0]) ~= S.win_h then
++            SDL.SDL_FlushEvent(SDL.SDL_EVENT_WINDOW_RESIZED)
++            SDL.SDL_FlushEvent(SDL.SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED)
++            break
++        end
++        SDL.SDL_Delay(10)
++    end
++    S.win_w, S.win_h = tonumber(w[0]), tonumber(h[0])
++end
++
+ function S.open(w, h, x, y)
+     if SDL.SDL_WasInit(SDL.SDL_INIT_VIDEO) ~= 0 then
+         -- already initialized
+@@ -129,12 +187,15 @@
+     SDL.SDL_EnableScreenSaver()
+     SDL.SDL_SetHint("SDL_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR", "0")
+ 
++    local wayland = ffi.string(SDL.SDL_GetCurrentVideoDriver()) == "wayland" and not os.getenv("KOREADER_OPENGL")
++
+     -- set up screen (window)
+     local pos_x = tonumber(os.getenv("KOREADER_WINDOW_POS_X")) or x or SDL.SDL_WINDOWPOS_UNDEFINED
+     local pos_y = tonumber(os.getenv("KOREADER_WINDOW_POS_Y")) or y or SDL.SDL_WINDOWPOS_UNDEFINED
+     S.screen = SDL.SDL_CreateWindow("KOReader",
+         S.win_w, S.win_h,
+-        bit.bor(full_screen and SDL.SDL_WINDOW_FULLSCREEN or 0, SDL.SDL_WINDOW_RESIZABLE, SDL.SDL_WINDOW_HIGH_PIXEL_DENSITY)
++        bit.bor(full_screen and SDL.SDL_WINDOW_FULLSCREEN or 0, SDL.SDL_WINDOW_RESIZABLE, SDL.SDL_WINDOW_HIGH_PIXEL_DENSITY,
++            wayland and SDL_WINDOW_EXTERNAL_GRAPHICS_CONTEXT or 0)
+     )
+     -- For some mysterious reason, CreateWindow doesn't give a damn about the initial position, and will enforce top-left (we get an SDL_EVENT_WINDOW_MOVED), so, force its hand...
+     -- What's even more curious is that we still only get a single SDL_EVENT_WINDOW_MOVED on startup, except that way it's at the requested coordinates...
+@@ -146,6 +207,13 @@
+     -- Also see <https://github.com/slouken/SDL/commit/c0f9a3d814a815ec6e2822d7fd2e8648df79f7b9>.
+     S:stopTextInput()
+ 
++    S.pixels = wayland and openPixels()
++    if S.pixels then
++        settleSize()
++        S.w, S.h = S.outputSize()
++        return
++    end
++
+     S.renderer = SDL.SDL_CreateRenderer(S.screen, nil)
+     local output_w = ffi.new("int[1]", 0)
+     local output_h = ffi.new("int[1]", 0)
+@@ -685,8 +753,11 @@
+         -- (partially) on top of it.
+         -- Handling `SDL_EVENT_WINDOW_EXPOSED` is the only way to deal with
+         -- this without sending regular updates.
+-        SDL.SDL_RenderTexture(S.renderer, S.texture, nil, nil)
+-        SDL.SDL_RenderPresent(S.renderer)
++        -- (On Wayland the compositor keeps the picture.)
++        if not S.pixels then
++            SDL.SDL_RenderTexture(S.renderer, S.texture, nil, nil)
++            SDL.SDL_RenderPresent(S.renderer)
++        end
+     elseif (event.type == SDL.SDL_EVENT_WINDOW_RESIZED
+              or event.type == SDL.SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED
+              or event.type == SDL.SDL_EVENT_WINDOW_MOVED) then

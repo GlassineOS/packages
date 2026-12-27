@@ -18,11 +18,11 @@
 # The glassine-zram service isn't enabled here: an image adds it to a runlevel.
 pkgname=glassine-shell
 pkgver=0_git20261227
-# GlassineOS/shell main (Settings: only what the device has)
-_commit=adbea5097b54dc30b33c270d57b251dac4330ccb
+# GlassineOS/shell main (narrow screens; Bluetooth programs only where there is Bluetooth)
+_commit=799e20dc545cf1e3cd4364dee98d56d427bf8a68
 # google/fonts, as in the shell's fonts/fetch-fonts.sh
 _gf=https://raw.githubusercontent.com/google/fonts/0b58fb370093f9a9f4ff785d94405710b79de67c/ofl
-pkgrel=3
+pkgrel=4
 pkgdesc="GlassineOS e-ink desktop: shell, window model, settings, sway session"
 url="https://github.com/GlassineOS/shell"
 arch="all"
@@ -134,7 +134,7 @@ fonts() {
 }
 
 sha512sums="
-193e5d17e7cac9aec226327e14ccd38d1f8c527a08dd626ef4c2a7b5ab6b91ea1b0a80544cae3c9173833da56c8c7f4f09909231bc9ebfb2e8cb23616074f573  shell-adbea5097b54dc30b33c270d57b251dac4330ccb.tar.gz
+26ff5458013535cf44040478d795921dd29da092d20169bf2e5a8505bc887a1537c7964c281fd34f4b0f1e31c21eda4a1c3ddc86d2d9c0a763b0b4710139c073  shell-799e20dc545cf1e3cd4364dee98d56d427bf8a68.tar.gz
 f6227ae0b96a951e5282babc44864893e92d12f6dcfe8c8bd7b548ca0f239bc71fc88ad17ddb5de45fc36a38896e1dbe1075a3260562a13db733a18e820f1442  IBMPlexSans-VF.ttf
 cea00ba67a618a50f318ed0baa07085e1dffe1ab90875ed7b5295d81040a62b6d71f08b1c416d78c0ebff324676c778855ac90d595082a8eb222dc7afb31d552  IBMPlexMono-Regular.ttf
 8bc228f89d2045902e2dc71387a6bef978d6b1f27467c5419f0d405803d5037f0c157ec2dd40d95bcc5b93d9f17e59c0c00701f88a1ffb18a9050d2564cf19a2  IBMPlexMono-Medium.ttf

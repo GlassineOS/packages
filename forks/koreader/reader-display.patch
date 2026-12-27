@@ -1,11 +1,7 @@
-The Reader has no graphics chip and no keyboard.
+The Reader has no keyboard. KOReader takes every desktop for one with a keyboard and puts its
+letters beside a menu's entries.
 
-SDL draws in a Wayland window through OpenGL only, which Mesa does on the processor. (SDL's own
-software renderer opens no window at all: KOReader ran on unseen.) On the device, with a
-book open: 120 MB, 4.5 s to the window (2026-12-27).
-
-KOReader takes every desktop for one with a keyboard and puts its letters beside a menu's
-entries.
+Its screen is black and white: no colours, and no notice about them at the first start.
 
 diff -ur a/frontend/ui/widget/menu.lua b/frontend/ui/widget/menu.lua
 --- a/frontend/ui/widget/menu.lua	2026-12-27 09:37:08.967618868 +0100
@@ -26,8 +22,8 @@ diff -ur a/platform/common/koreader.sh b/platform/common/koreader.sh
  # writable storage: ${HOME}/.config/koreader.
  export KO_MULTIUSER=1
  
-+# no graphics chip: straight to the processor, without a search for one
-+export LIBGL_ALWAYS_SOFTWARE="${LIBGL_ALWAYS_SOFTWARE:-1}"
++# the Reader's screen is black and white
++export EMULATE_BW_SCREEN="${EMULATE_BW_SCREEN-1}"
 +
  # Working directory.
  KOREADER_DIR="$(dirname "$(realpath "$0")")"

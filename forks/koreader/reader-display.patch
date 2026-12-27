@@ -1,0 +1,34 @@
+The Reader has no graphics chip and no keyboard.
+
+SDL draws in a Wayland window through OpenGL only, which Mesa does on the processor. (SDL's own
+software renderer opens no window at all: KOReader ran on unseen.) On the device, with a
+book open: 120 MB, 4.5 s to the window (2026-12-27).
+
+KOReader takes every desktop for one with a keyboard and puts its letters beside a menu's
+entries.
+
+diff -ur a/frontend/ui/widget/menu.lua b/frontend/ui/widget/menu.lua
+--- a/frontend/ui/widget/menu.lua	2026-12-27 09:37:08.967618868 +0100
++++ b/frontend/ui/widget/menu.lua	2026-12-27 09:37:08.997074943 +0100
+@@ -601,7 +601,7 @@
+         "A", "S", "D", "F", "G", "H", "J", "K", "L", "Del",
+         "Z", "X", "C", "V", "B", "N", "M", ".", "Sym",
+     },
+-    is_enable_shortcut = Device:hasKeyboard(),
++    is_enable_shortcut = false, -- the Reader has no keyboard: no letters beside the entries
+ 
+     item_dimen = nil,
+     page = 1,
+diff -ur a/platform/common/koreader.sh b/platform/common/koreader.sh
+--- a/platform/common/koreader.sh	2026-12-27 09:37:08.985186663 +0100
++++ b/platform/common/koreader.sh	2026-12-27 09:37:08.996842981 +0100
+@@ -5,6 +5,9 @@
+ # writable storage: ${HOME}/.config/koreader.
+ export KO_MULTIUSER=1
+ 
++# no graphics chip: straight to the processor, without a search for one
++export LIBGL_ALWAYS_SOFTWARE="${LIBGL_ALWAYS_SOFTWARE:-1}"
++
+ # Working directory.
+ KOREADER_DIR="$(dirname "$(realpath "$0")")"
+ 

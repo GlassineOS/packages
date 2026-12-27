@@ -10,16 +10,19 @@
 # would crash there.
 pkgname=koreader
 pkgver=2026.07.2
-pkgrel=0
+pkgrel=1
 pkgdesc="An ebook reader application supporting PDF, DjVu, EPUB, FB2 and many more formats"
 arch="armv7"
 url="https://github.com/koreader/koreader/"
 license="AGPL-3.0-only"
 # SDL loads its Wayland libraries when it starts and names none: without libwayland-egl
-# KOReader crashes before its window
+# KOReader crashes before its window. The same goes for Mesa, which SDL draws a Wayland window with.
 depends="
 	bash
 	libxkbcommon
+	mesa-dri-gallium
+	mesa-egl
+	mesa-gles
 	procps-ng
 	so:libSDL3.so.0
 	wayland-libs-client
@@ -49,7 +52,7 @@ source="
 	https://ayakael.net/api/packages/mirrors/generic/koreader/v$pkgver/koreader-v$pkgver.tar.gz
 	koreader-sh-enable-ko-multiuser.patch
 	musl-32bit-types.patch
-	software-renderer.patch
+	reader-display.patch
 	"
 subpackages="$pkgname-doc"
 builddir="$srcdir"/$pkgname-v$pkgver
@@ -113,5 +116,5 @@ sha512sums="
 e5abe05efa0d36ab3933f7838481d20c1113d9f481a82cc600b9b3786afd0c7c3a7f7f2d0d48806c3a885bdf9f66d749857aeb37c7419dc3b017d5fcc6c67844  koreader-v2026.07.2.tar.gz
 e5f12aecd9ae4ff8b10a9f81dbdd60d43e3d79d54093febe7539ba4831b3327fcfd70b3b5daa70ec74881849c1907abdec8545a52ff15613a3442edc6c430df0  koreader-sh-enable-ko-multiuser.patch
 ab284af3976544fd555a946ba27964b45bb8afd540ebb545e4f8ba0026d98e92772da65c2044aa795b31f28e4ce365cb10035dea7042ee4f0d6077c602dfe143  musl-32bit-types.patch
-fe5dbf664c9600fd9c6156874ea72bc91326fa10ce0290434f7a18bebad71df84434c9feab5536ec7041bcd5167d5bdca86d2c9f1e1b3aba28e20c3a0dc07f9e  software-renderer.patch
+01417734fd723c178dc76bceb4d3d609c4642e5bd39341cbabb493240346e39fb7da14a79d32af521076ba18668ca30025b83ab295e341637eedba39bb4a9dd0  reader-display.patch
 "

@@ -5,7 +5,7 @@
 # background-app manager (glassine-bgprio, glassine-zpark), the zram swap service
 # (glassine-zram), the autorotate service (glassine-rotd), the keyboard's word predictor
 # (glassine-predict; its models are glassine-predict-model-LANG), the GTK themes and the glassine-mono icons. The voices and the drawing
-# come from GlassineOS/ui (glassine-ui, and py3-glassine-ui for the Python apps). The theme
+# come from GlassineOS/ui (glassine-ui; py3-glassine-ui for glassine-theme-apply). The theme
 # fonts that Alpine doesn't package are in glassine-shell-fonts (pinned google/fonts files, OFL).
 #
 # Optional, used when installed: grim (Print key), foot (terminal key), xdg-user-dirs,
@@ -18,11 +18,11 @@
 # The glassine-zram service isn't enabled here: an image adds it to a runlevel.
 pkgname=glassine-shell
 pkgver=0_git20261227
-# GlassineOS/shell main (panels the kernel drives, shell#131; quick settings by what the device has, shell#130)
-_commit=617b09e14ed8c8a328af918746017d994e2e7371
+# GlassineOS/shell main (Settings and the setup as native programs, shell#128)
+_commit=2ae7bb456a035595de0334cfd80c8f536c6f4547
 # google/fonts, as in the shell's fonts/fetch-fonts.sh
 _gf=https://raw.githubusercontent.com/google/fonts/0b58fb370093f9a9f4ff785d94405710b79de67c/ofl
-pkgrel=0
+pkgrel=1
 pkgdesc="GlassineOS e-ink desktop: shell, window model, settings, sway session"
 url="https://github.com/GlassineOS/shell"
 arch="all"
@@ -34,7 +34,6 @@ license="GPL-2.0-or-later AND CC-BY-SA-4.0"
 # for menu, which an older glassine-reboot-clean would hand to the bootloader as a reason)
 # glassine-deploy 0.9.0 (not a dependency): Power's Restart soft where it can be and
 # Restart fully (glassine-power-root); with an older one both are the ordinary reboot
-# py3-qrcode: Settings > Accounts shows the sign-in link as a QR code (without it, as text)
 depends="
 	$pkgname-fonts
 	at-spi2-core
@@ -47,16 +46,13 @@ depends="
 	glassine-ui>=1.9.0-r1
 	glib
 	gtk+3.0
-	gtk4.0
 	librsvg
 	networkmanager-cli
 	pango
 	pipewire
 	playerctl
 	pulseaudio-utils
-	py3-cairo
 	py3-glassine-ui>=1.9.0-r1
-	py3-qrcode
 	py3-gobject3
 	python3
 	seatd
@@ -65,8 +61,10 @@ depends="
 	wireplumber
 	wvkbd-glassine
 	"
+# cargo: Settings, the setup and their helpers (rust/); their crates are fetched in prepare
 makedepends="
 	cairo-dev
+	cargo
 	glassine-ui-dev>=1.9.0
 	glib-dev
 	gtk+3.0-dev
@@ -89,10 +87,16 @@ source="shell-$_commit.tar.gz::https://github.com/GlassineOS/shell/archive/$_com
 	ShantellSans-VF.ttf::$_gf/shantellsans/ShantellSans%5BBNCE%2CINFM%2CSPAC%2Cwght%5D.ttf
 	NotoEmoji-VF.ttf::$_gf/notoemoji/NotoEmoji%5Bwght%5D.ttf
 	"
+options="net"
 builddir="$srcdir/shell-$_commit"
 
+prepare() {
+	default_prepare
+	cargo fetch --locked --manifest-path rust/Cargo.toml
+}
+
 build() {
-	make
+	make all settings CARGOFLAGS=--frozen
 }
 
 check() {
@@ -113,6 +117,7 @@ package() {
 	install -Dm755 glassine-shell glassine-swayd glassine-predict -t "$pkgdir"/usr/bin/
 	install -Dm755 glassine-bgprio glassine-zpark glassine-rotd -t "$pkgdir"/usr/sbin/
 	install -Dm755 glassine-sleep-pill glassine-screen-picture -t "$pkgdir"/usr/bin/
+	make install-settings DESTDIR="$pkgdir"
 	install -Dm755 libglassine-ink.so -t "$pkgdir"/usr/lib/gtk-3.0/modules/
 	chmod 0644 "$pkgdir"/etc/doas.d/glassine.conf
 	install -Dm644 rootfs/usr/share/icons/glassine-mono/LICENSE \
@@ -129,7 +134,7 @@ fonts() {
 }
 
 sha512sums="
-fe68c02c08096f7ec798357af09b40a1c1e91d80ee092734cf7c5ee928e45449beb1f77b97d48629732e26823b03e58b48beee5ef8bc5c2ea717e90e0df0ef05  shell-617b09e14ed8c8a328af918746017d994e2e7371.tar.gz
+61c046b5f6de56550a323d3c76226f0f250989573b53ea5ffa34231e01f05a4237df1416a1077c368f5457e2529b8633e6e1556f377ca2a072a464882629566d  shell-2ae7bb456a035595de0334cfd80c8f536c6f4547.tar.gz
 f6227ae0b96a951e5282babc44864893e92d12f6dcfe8c8bd7b548ca0f239bc71fc88ad17ddb5de45fc36a38896e1dbe1075a3260562a13db733a18e820f1442  IBMPlexSans-VF.ttf
 cea00ba67a618a50f318ed0baa07085e1dffe1ab90875ed7b5295d81040a62b6d71f08b1c416d78c0ebff324676c778855ac90d595082a8eb222dc7afb31d552  IBMPlexMono-Regular.ttf
 8bc228f89d2045902e2dc71387a6bef978d6b1f27467c5419f0d405803d5037f0c157ec2dd40d95bcc5b93d9f17e59c0c00701f88a1ffb18a9050d2564cf19a2  IBMPlexMono-Medium.ttf

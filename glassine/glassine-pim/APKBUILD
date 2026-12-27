@@ -5,11 +5,13 @@
 # 127.0.0.1 only, started on the first connection) and the sync engine (pimsync, one run
 # per account). Account secrets go to the Secret Service (decision 0018), here
 # gnome-keyring's secrets component. With evolution-data-server installed, the store's
-# collections are EDS sources too. The session starts it with `glassine-pim`.
+# collections are EDS sources too. The session starts it with `glassine-pim`. The calendar's
+# tools for the assistant (/usr/share/glassine/tools/, /usr/libexec/glassine-pim/tools) run
+# only when the assistant calls them.
 pkgname=glassine-pim
-pkgver=0_git20261226
+pkgver=0_git20261227
 # GlassineOS/pim main
-_commit=1f27ef15cd4652f8d6cb40635fe0ce386188b243
+_commit=256f32fb1677fd674377c90415f2e0d6cb3196f3
 pkgrel=0
 pkgdesc="GlassineOS calendar and contacts store, account service and sync"
 url="https://github.com/GlassineOS/pim"
@@ -19,10 +21,12 @@ depends="
 	gnome-keyring
 	libsecret
 	pimsync
+	py3-dateutil
 	py3-dnspython
 	py3-gobject3
 	python3
 	radicale
+	tzdata
 	"
 makedepends="python3"
 options="!check" # pim's host tests (test servers, a session bus, a keyring) run in its CI
@@ -37,5 +41,5 @@ package() {
 	make DESTDIR="$pkgdir" PREFIX=/usr install
 }
 sha512sums="
-bbce529c02725c172293874f4a02f459cd6a4fa7b4bc0b0019f9798afbb38e187ae620828014ee29fb8d274140546bb38c3e3f7ddccaa844188ca46a55252b23  pim-1f27ef15cd4652f8d6cb40635fe0ce386188b243.tar.gz
+9b22a2384f58f288d1432d3ac3d8b0be5e4cd4a2f4b2dbc302a367dbe594f8e548927723f3beda0e94908f1bdaf2cfd65956713d6c1b22341a78ae3f65531b04  pim-256f32fb1677fd674377c90415f2e0d6cb3196f3.tar.gz
 "

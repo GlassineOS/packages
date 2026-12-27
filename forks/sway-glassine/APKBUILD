@@ -64,8 +64,9 @@ makedepends="
 	"
 # the host tests in test/ are not ported to this tree yet
 options="!check"
+# wlroots from Alpine's archive of the same file: its own server answers builds with 429
 source="sway-$_commit.tar.gz::https://github.com/GlassineOS/sway/archive/$_commit.tar.gz
-	https://gitlab.freedesktop.org/wlroots/wlroots/-/archive/$_wlrver/wlroots-$_wlrver.tar.gz
+	https://distfiles.alpinelinux.org/distfiles/v3.24/wlroots-$_wlrver.tar.gz
 	"
 builddir="$srcdir/sway-$_commit"
 

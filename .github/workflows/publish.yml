@@ -158,6 +158,15 @@ jobs:
     environment: release
     steps:
       - uses: actions/checkout@v7
+      # some of the ARM runners have a processor without 32-bit ARM; emulated only there
+      - name: Can this runner run 32-bit ARM?
+        id: arm32
+        if: matrix.arch == 'armv7'
+        run: docker run --rm --platform linux/arm/v7 alpine:3.24 true || echo "emulate=1" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@v4
+        if: steps.arm32.outputs.emulate == '1'
+        with:
+          platforms: arm
       # every version a lock of GlassineOS/images main names stays published (stages/*/lock
       # for aarch64, stages/*/lock.<arch> for the others)
       - name: The images locks

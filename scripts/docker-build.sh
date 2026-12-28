@@ -7,8 +7,9 @@
 set -eu
 cd "$(dirname "$0")/.."
 if [ "${ARCH:-}" = armv7 ]; then
-	# linux32: build systems that ask uname get a 32-bit machine
+	# linux32: build systems that ask uname get a 32-bit machine. A processor without 32-bit ARM
+	# refuses it; the emulator used there answers uname that way by itself
 	exec docker run --rm --platform linux/arm/v7 -e ABUILD_PRIVKEY -e CAP -v "$PWD:/src" alpine:3.24 \
-		linux32 sh /src/scripts/build.sh "$@"
+		sh -c 'if linux32 true 2>/dev/null; then exec linux32 sh "$@"; fi; exec sh "$@"' sh /src/scripts/build.sh "$@"
 fi
 exec docker run --rm -e ABUILD_PRIVKEY -e CAP -v "$PWD:/src" alpine:3.24 sh /src/scripts/build.sh "$@"

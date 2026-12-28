@@ -5,6 +5,7 @@ keys/glassine-keys
 glassine/gspl-encode
 glassine/glassine-deploy
 glassine/glassine-reboot
+glassine/glassine-powerd
 forks/sway-glassine
 glassine/glassine-ui
 forks/wvkbd-glassine

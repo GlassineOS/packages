@@ -1,0 +1,150 @@
+# Maintainer: Moritz Meißelbach <moritz@glassine.org>
+# GlassineOS's sleep policy and front light: suspend on the power key, the cover and
+# idle (sticky sleep with WiFi and Bluetooth off), hibernation (the Power popup's
+# Hibernate; hibernate_after_min, three days of sleep by default) and the front light,
+# also the managed one (power.conf). Spec, and the hardware file a device's package
+# ships: README.md. The source is here, next to this recipe.
+# replaces: device-onyx-noteair carried glassine-powerd until 4-r17; its files move here.
+pkgname=glassine-powerd
+pkgver=1.0.0
+pkgrel=0
+pkgdesc="GlassineOS sleep policy and front light"
+url="https://github.com/GlassineOS/packages"
+arch="all"
+license="GPL-2.0-or-later"
+replaces="device-onyx-noteair"
+makedepends="linux-headers"
+source="glassine-powerd.c
+	glassine-powerd.initd
+	powerd-test.sh
+	"
+builddir="$srcdir"
+
+build() {
+	${CC:-gcc} $CFLAGS -Wall -Wextra -Werror -o "$srcdir"/glassine-powerd "$srcdir"/glassine-powerd.c $LDFLAGS -lm
+}
+
+check() {
+	sh -n "$srcdir"/glassine-powerd.initd || return 1
+	_check_powerd_bt "$srcdir/pbt" || return 1
+	# the daemon on stand-in trees (short minutes)
+	${CC:-gcc} $CFLAGS -Wall -Wextra -Werror -DMINUTE=2 -o "$srcdir"/powerd-test-short \
+		"$srcdir"/glassine-powerd.c $LDFLAGS -lm || return 1
+	sh "$srcdir"/powerd-test.sh "$srcdir"/powerd-test-short "$srcdir"/t-shapes
+}
+
+# glassine-powerd's Bluetooth across a hibernation, as a daemon on a stand-in tree: a
+# fake rfkill class and glassine-hibernate, which replaces the Bluetooth switch by a new
+# one with the next number, on, as the driver's new bind does
+_check_powerd_bt() {
+	local t="$1" P s
+	${CC:-gcc} $CFLAGS -Wall -Wextra -Werror -DHIBERNATE="\"$t/hibernate\"" -DRTC_ALARM="\"$t/alarm\"" \
+		-DRFKILL="\"$t/rf\"" -DINTERRUPTS="\"$t/irq\"" -DPOWER_STATE="\"$t/state\"" \
+		-DWAKEUP_COUNT="\"$t/wakeup_count\"" -DMINUTE=3 \
+		-o "$srcdir"/powerd-test "$srcdir"/glassine-powerd.c $LDFLAGS -lm || return 1
+	_pb_start() {       # _pb_start POWER_CONF BLUETOOTH_STATE
+		rm -rf "$t"; mkdir -p "$t/bin" "$t/rf/rfkill1" "$t/rf/rfkill3" "$t/run"
+		# the hardware file of the board this test stands in for; every other system
+		# path is under $t/root
+		cat > "$t/hw" <<-S
+		wake_irq=pm8941_pwrkey,Hall Effect Sensor,usb-plugin
+		charger=pm660-charger
+		battery=qcom-battery
+		light_warm=frontlight-a
+		light_cool=frontlight-b
+		sensor_pause=qcom-smgr-
+		usb_rebind_driver=/sys/bus/platform/drivers/dwc3-qcom-legacy
+		usb_rebind_device=a8f8800.usb
+		S
+		echo wlan > "$t/rf/rfkill1/type"; echo 1 > "$t/rf/rfkill1/state"
+		if [ -n "$2" ]; then echo bluetooth > "$t/rf/rfkill3/type"; echo "$2" > "$t/rf/rfkill3/state"; else rmdir "$t/rf/rfkill3"; fi
+		printf "$1" > "$t/power.conf"; : > "$t/irq"; : > "$t/alarm"; : > "$t/state"; echo 0 > "$t/rc"; echo 4 > "$t/no"
+		printf '#!/bin/sh\necho disabled\n' > "$t/bin/nmcli"
+		cat > "$t/hibernate" <<-S
+		#!/bin/sh
+		cd "$t"
+		for d in rf/*; do grep -q bluetooth \$d/type && { cat \$d/state >> at_hibernate; rm -r \$d; }; done
+		n=\$(cat no); echo \$((n + 2)) > no
+		new() { mkdir rf/new\$n; echo 1 > rf/new\$n/state; echo bluetooth > rf/new\$n/type; mv rf/new\$n rf/rfkill\$n; }
+		if [ -e late ]; then (sleep 2; [ "\$(cat no)" = \$((n + 2)) ] && new || :) & else new; fi
+		# the kernel's default, set a moment after the switch appears
+		[ -e sync ] && (sleep 0.5; echo 1 > rf/rfkill\$n/state) &
+		exit \$(cat rc)
+		S
+		chmod +x "$t/bin/nmcli" "$t/hibernate"
+		GLASSINE_ROOT="$t/root" GLASSINE_POWERD_HW="$t/hw" GLASSINE_RUN="$t/run" GLASSINE_POWER_CONF="$t/power.conf" PATH="$t/bin:$PATH" "$srcdir/powerd-test" 2> "$t/log" &
+		P=$!
+		sleep 0.5
+	}
+	_pb_until() {       # _pb_until SECONDS COMMAND...: until it succeeds
+		s=$(( $1 * 10 )); shift
+		until "$@" 2>/dev/null; do
+			[ $s -gt 0 ] || { echo "powerd: bluetooth: not '$*'"; cat "$t/log"; kill $P; return 1; }
+			sleep 0.1; s=$((s - 1))
+		done
+	}
+	_pb_is() { [ "$(cat "$t/rf/rfkill$1/state")" = "$2" ]; }
+	_pb_awake() { [ "$(grep -c 'awake after' "$t/log")" = "$1" ]; }
+	_pb_stop() { kill $P; wait $P 2>/dev/null || :; }
+	_pb_hib() { kill -USR2 $P; _pb_until 10 _pb_awake "$1"; }
+
+	# three hibernations: off during each, on again after it, whatever the number
+	_pb_start '' 1
+	for s in 1:4 2:6 3:8; do _pb_hib "${s%:*}" && _pb_until 3 _pb_is $((2 + 2 * $(grep -c 'awake after' "$t/log"))) 1 || return 1; done
+	[ "$(tr -d '\n' < "$t/at_hibernate")" = 000 ] && [ "$(cat "$t/rf/rfkill1/state")" = 1 ] \
+		|| { echo "powerd: bluetooth on during a hibernation, or the WiFi switch changed"; cat "$t/log"; _pb_stop; return 1; }
+	_pb_stop
+	# off before: off after, also when the kernel sets its default late
+	_pb_start '' 0; : > "$t/sync"
+	_pb_hib 1 || return 1
+	sleep 2.5; _pb_is 4 0 || { echo "powerd: bluetooth came on after a hibernation"; cat "$t/log"; _pb_stop; return 1; }
+	# and then left alone: the user turns it on
+	echo 1 > "$t/rf/rfkill4/state"; sleep 1; _pb_is 4 1 || { echo "powerd: bluetooth: the user's change undone"; _pb_stop; return 1; }
+	_pb_stop
+	# the switch appears after the wake; hibernated again before that, the state is kept
+	_pb_start '' 0; : > "$t/late"
+	_pb_hib 1 || return 1
+	_pb_until 5 _pb_is 4 0 || return 1
+	_pb_hib 2 || return 1
+	sleep 0.2; [ ! -e "$t/rf/rfkill6" ] || { echo "powerd: test: the switch is not late"; _pb_stop; return 1; }
+	rm "$t/late"; echo 10 > "$t/no"; _pb_hib 3 && _pb_until 4 _pb_is 10 0 || return 1
+	_pb_stop
+	# on before, and it appears only while the next hibernation starts: off in that one,
+	# on after it
+	_pb_start '' 1; : > "$t/late"
+	_pb_hib 1 || return 1
+	sleep 1.5; rm "$t/late"
+	_pb_hib 2 && _pb_until 3 _pb_is 6 1 || return 1
+	[ "$(tr -d '\n' < "$t/at_hibernate")" = 00 ] || { echo "powerd: a late bluetooth on during a hibernation"; cat "$t/log" "$t/at_hibernate"; _pb_stop; return 1; }
+	_pb_stop
+	# no switch before: one that appears is left alone
+	_pb_start '' ''
+	_pb_hib 1 || return 1
+	sleep 1.5; _pb_is 4 1 || { echo "powerd: bluetooth: a switch that was not there is turned off"; _pb_stop; return 1; }
+	_pb_stop
+	# a hibernate refused during a sleep: off again while it sleeps on, on at the wake
+	_pb_start 'hibernate_after_min=1\n' 1; echo 3 > "$t/rc"
+	kill -USR1 $P
+	_pb_until 15 grep -q 'refused or failed' "$t/log" && _pb_until 3 _pb_is 4 0 || return 1
+	_pb_awake 0 || { echo "powerd: a refused hibernate ended the sleep"; _pb_stop; return 1; }
+	echo ' 99:  1  stand-in  pm8941_pwrkey' > "$t/irq"
+	_pb_until 6 _pb_awake 1 && _pb_until 3 _pb_is 4 1 || return 1
+	_pb_stop
+	# a plain sleep without a hibernate
+	_pb_start 'hibernate_after_min=0\n' 1
+	kill -USR1 $P; _pb_until 5 _pb_is 3 0 || return 1
+	sleep 2         # the interrupt counts are taken after the sleep page's 1.2 s
+	echo ' 99:  1  stand-in  pm8941_pwrkey' > "$t/irq"
+	_pb_until 6 _pb_awake 1 && _pb_until 2 _pb_is 3 1 || return 1
+	_pb_stop
+}
+
+package() {
+	install -Dm755 "$srcdir"/glassine-powerd "$pkgdir"/usr/sbin/glassine-powerd
+	install -Dm755 "$srcdir"/glassine-powerd.initd "$pkgdir"/etc/init.d/glassine-powerd
+}
+sha512sums="
+7cf883bd43bbf979ee9a3374c321fad7db8cad2d7ff969b816a6057629d7c5d6b57d49e3b2329d9416bc19679bdb9fe2372aba8c3076c9973db0337da029c861  glassine-powerd.c
+ebad1a3c0674d587a22c037b89d4cb2ce6d717ac96158cc84dd4c92e1076168ae3b7c05d9b1a8b316f6b524322602ce8f0dc33b5daaa94e710cf33ff4eb7765a  glassine-powerd.initd
+d466d9527520f01150a602879888e950a7adf165baec2e3081c030c50f08e458c9881c6da3d1ead9939dd9132750c2fff0f41d532b97dad390035ad343c4a520  powerd-test.sh
+"

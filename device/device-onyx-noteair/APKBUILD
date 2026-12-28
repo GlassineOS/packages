@@ -14,10 +14,8 @@
 # (deploy.conf.policy).
 # networkmanager-wlan.conf: a stable WiFi MAC (the chip gives the driver none).
 # migrate.list: the state an update carries (the Bluetooth address, the clock offset).
-# glassine-powerd: the sleep policy (power key, cover, idle; sticky sleep with WiFi
-# and Bluetooth off), hibernation (the Power popup's Hibernate; hibernate_after_min,
-# three days of sleep by default)
-# and the front light, also the managed one (power.conf).
+# powerd-hardware.conf: this board's facts for glassine-powerd (the sleep policy and the
+# front light, glassine/glassine-powerd), which this package depends on.
 # hibernate-*: glassine-hibernate's hooks for this board (/etc/glassine/hibernate.d,
 # run in name order before the hibernation, in reverse after it): drivers that a
 # restore on hardware that was off can't resume are detached and attached again
@@ -29,7 +27,7 @@
 # (with its modprobe.d file and the speaker and microphone routing).
 pkgname=device-onyx-noteair
 pkgver=4
-pkgrel=17
+pkgrel=18
 builddir="$srcdir"
 pkgdesc="Onyx Boox Note Air: system services, device data list, modem, radios and sound"
 url="https://github.com/GlassineOS/packages"
@@ -42,10 +40,11 @@ license="GPL-2.0-or-later"
 # tqftpserv (the modem's file systems and file server), qrtr-diag-sink (without it the
 # WLAN firmware takes the modem down), alsa-utils (amixer: the sound routing),
 # bluez-btmgmt (the Bluetooth address: the chip has none)
+# glassine-powerd: the sleep policy and the front light (its own package since r18)
 # GlassineOS/installer: the description (devices/onyx-noteair.toml) and
 # glassine-device-files, which checks it as the installer does and derives the files
 _installer=02b4429bddd734dc2393a008a006654e77c86343
-depends="busybox glassine-deploy>=0.14.3 glassine-epdd glassine-slot
+depends="busybox glassine-deploy>=0.14.3 glassine-epdd glassine-powerd>=1.0.0 glassine-slot
 	alsa-utils bluez-btmgmt qrtr qrtr-diag-sink rmtfs tqftpserv"
 source="installer-$_installer.tar.gz::https://github.com/GlassineOS/installer/archive/$_installer.tar.gz
 	deploy.conf.policy
@@ -56,8 +55,6 @@ source="installer-$_installer.tar.gz::https://github.com/GlassineOS/installer/ar
 	glassine-ddr
 	glassine-gpu-dumps
 	glassine-gpu-dumps.rules
-	glassine-powerd.c
-	glassine-powerd.initd
 	glassine-session.confd
 	glassine-splash.initd
 	hibernate-bluetooth
@@ -72,11 +69,14 @@ source="installer-$_installer.tar.gz::https://github.com/GlassineOS/installer/ar
 	onyx-noteair-bringup.initd
 	onyx-noteair-bringup.modprobe
 	onyx-noteair-tune.initd
+	powerd-hardware.conf
 	waveform.health
 	"
 
 # cargo: glassine-device-files (its crates are fetched in prepare)
 makedepends="cargo linux-headers"
+# the installed glassine-powerd reads this board's hardware file in check
+checkdepends="glassine-powerd"
 options="net"
 _inst="$srcdir/installer-$_installer"
 
@@ -107,7 +107,6 @@ build() {
 		echo
 		cat "$srcdir/deploy.conf.policy"
 	} > "$srcdir/deploy.conf"
-	${CC:-gcc} $CFLAGS -Wall -Wextra -Werror -o "$srcdir"/glassine-powerd "$srcdir"/glassine-powerd.c $LDFLAGS -lm
 	# the splash: a white page at the panel's size (portrait, 8-bit grey)
 	{ printf 'P5\n1404 1872\n255\n'; head -c $((1404 * 1872)) /dev/zero | tr '\0' '\377'; } > "$srcdir"/splash.pgm
 }
@@ -115,7 +114,7 @@ build() {
 check() {
 	local f t rc
 	for f in glassine-clock glassine-clock.initd glassine-clock.nm-dispatcher glassine-ddr glassine-gpu-dumps \
-		glassine-powerd.initd glassine-session.confd \
+		glassine-session.confd \
 		glassine-splash.initd onyx-noteair-bringup onyx-noteair-bringup.initd \
 		onyx-noteair-tune.initd waveform.health \
 		hibernate-bluetooth hibernate-pmic hibernate-refresh hibernate-touch hibernate-wifi; do
@@ -157,7 +156,6 @@ check() {
 	[ "$(cat "$t/cg/cpu.uclamp.min")" = 0 ] || { echo "ddr: no voter, no floor"; return 1; }
 
 	_check_powerd "$t" || return 1
-	_check_powerd_bt "$t/pbt" || return 1
 	_check_list "$srcdir/derived/device-data.list" || return 1
 	grep -qx 'ANDROID_SLOT=[ab]' "$srcdir/derived/slots.conf" || { echo "slots.conf: no ANDROID_SLOT"; return 1; }
 	_check_deploy_conf || return 1
@@ -242,127 +240,36 @@ _check_clock_service() {
 	[ "$out" = NO ] || { echo "hwclock: writes the RTC at shutdown"; return 1; }
 }
 
-# glassine-powerd's view of a config (-p: nothing written, nothing switched)
+# glassine-powerd's view of a config with this board's hardware file (-p: nothing written,
+# nothing switched)
 _check_powerd() {
 	local t="$1" out
+	export GLASSINE_POWERD_HW="$srcdir/powerd-hardware.conf" GLASSINE_ROOT="$t/root"
 	printf 'light_br=14\nlight_ct=12\n' > "$t/power.conf"
-	out=$(GLASSINE_POWER_CONF="$t/power.conf" "$srcdir"/glassine-powerd -p 2>/dev/null | grep '^light' | head -1)
+	out=$(GLASSINE_POWER_CONF="$t/power.conf" /usr/sbin/glassine-powerd -p 2>/dev/null | grep '^light' | head -1)
 	[ "$out" = "light 32 32" ] || { echo "powerd: light 14/12 is '$out'"; return 1; }
 	printf 'light_br=28\nlight_ct=24\n' > "$t/power.conf"
-	out=$(GLASSINE_POWER_CONF="$t/power.conf" "$srcdir"/glassine-powerd -p 2>/dev/null | grep '^light' | head -1)
+	out=$(GLASSINE_POWER_CONF="$t/power.conf" /usr/sbin/glassine-powerd -p 2>/dev/null | grep '^light' | head -1)
 	[ "$out" = "light 255 0" ] || { echo "powerd: full and warm is '$out'"; return 1; }
 	: > "$t/power.conf"
-	out=$(GLASSINE_POWER_CONF="$t/power.conf" "$srcdir"/glassine-powerd -p 2>/dev/null | grep '^light')
+	out=$(GLASSINE_POWER_CONF="$t/power.conf" /usr/sbin/glassine-powerd -p 2>/dev/null | grep '^light')
 	[ -z "$out" ] || { echo "powerd: no light_br changes the light: '$out'"; return 1; }
 	printf 'light_managed=1\n' > "$t/power.conf"
-	out=$(GLASSINE_POWER_CONF="$t/power.conf" "$srcdir"/glassine-powerd -p 2>/dev/null)
+	out=$(GLASSINE_POWER_CONF="$t/power.conf" /usr/sbin/glassine-powerd -p 2>/dev/null)
 	echo "$out" | grep -q '^light [0-9]* [0-9]*$' && echo "$out" | grep -q '^b=[0-9]*$' && echo "$out" | grep -q '^sunrise=' \
 		|| { echo "powerd: managed: $out"; return 1; }
 	# a managed light never goes dark: limits 0 and the lowest offset still light the panel
 	printf 'light_managed=1\nlight_b_min=0\nlight_b_max=0\nlight_b_off=-50\n' > "$t/power.conf"
-	out=$(GLASSINE_POWER_CONF="$t/power.conf" "$srcdir"/glassine-powerd -p 2>/dev/null | grep '^light' | head -1)
+	out=$(GLASSINE_POWER_CONF="$t/power.conf" /usr/sbin/glassine-powerd -p 2>/dev/null | grep '^light' | head -1)
 	[ -n "$out" ] && [ "$out" != "light 0 0" ] || { echo "powerd: a managed light went dark: '$out'"; return 1; }
 	# no suspend once a shutdown has started: the shutdown screen's lock or the shutdown record
 	mkdir -p "$t/run/glassine"
-	GLASSINE_RUN="$t/run" "$srcdir"/glassine-powerd -s >/dev/null || { echo "powerd: no shutdown, yet no suspend"; return 1; }
+	GLASSINE_RUN="$t/run" /usr/sbin/glassine-powerd -s >/dev/null || { echo "powerd: no shutdown, yet no suspend"; return 1; }
 	mkdir "$t/run/glassine-shutdown-screen.lock"
-	! GLASSINE_RUN="$t/run" "$srcdir"/glassine-powerd -s >/dev/null || { echo "powerd: suspends under the shutdown screen's lock"; return 1; }
+	! GLASSINE_RUN="$t/run" /usr/sbin/glassine-powerd -s >/dev/null || { echo "powerd: suspends under the shutdown screen's lock"; return 1; }
 	rmdir "$t/run/glassine-shutdown-screen.lock"; echo next=restart > "$t/run/glassine/shutdown"
-	! GLASSINE_RUN="$t/run" "$srcdir"/glassine-powerd -s >/dev/null || { echo "powerd: suspends with a shutdown record"; return 1; }
-}
-
-# glassine-powerd's Bluetooth across a hibernation, as a daemon on a stand-in tree: a
-# fake rfkill class and glassine-hibernate, which replaces the Bluetooth switch by a new
-# one with the next number, on, as the driver's new bind does
-_check_powerd_bt() {
-	local t="$1" P s
-	${CC:-gcc} $CFLAGS -Wall -Wextra -Werror -DHIBERNATE="\"$t/hibernate\"" -DRTC_ALARM="\"$t/alarm\"" \
-		-DRFKILL="\"$t/rf\"" -DINTERRUPTS="\"$t/irq\"" -DPOWER_STATE="\"$t/state\"" \
-		-DWAKEUP_COUNT="\"$t/wakeup_count\"" -DMINUTE=3 \
-		-o "$srcdir"/powerd-test "$srcdir"/glassine-powerd.c $LDFLAGS -lm || return 1
-	_pb_start() {       # _pb_start POWER_CONF BLUETOOTH_STATE
-		rm -rf "$t"; mkdir -p "$t/bin" "$t/rf/rfkill1" "$t/rf/rfkill3" "$t/run"
-		echo wlan > "$t/rf/rfkill1/type"; echo 1 > "$t/rf/rfkill1/state"
-		if [ -n "$2" ]; then echo bluetooth > "$t/rf/rfkill3/type"; echo "$2" > "$t/rf/rfkill3/state"; else rmdir "$t/rf/rfkill3"; fi
-		printf "$1" > "$t/power.conf"; : > "$t/irq"; : > "$t/alarm"; : > "$t/state"; echo 0 > "$t/rc"; echo 4 > "$t/no"
-		printf '#!/bin/sh\necho disabled\n' > "$t/bin/nmcli"
-		cat > "$t/hibernate" <<-S
-		#!/bin/sh
-		cd "$t"
-		for d in rf/*; do grep -q bluetooth \$d/type && { cat \$d/state >> at_hibernate; rm -r \$d; }; done
-		n=\$(cat no); echo \$((n + 2)) > no
-		new() { mkdir rf/new\$n; echo 1 > rf/new\$n/state; echo bluetooth > rf/new\$n/type; mv rf/new\$n rf/rfkill\$n; }
-		if [ -e late ]; then (sleep 2; [ "\$(cat no)" = \$((n + 2)) ] && new || :) & else new; fi
-		# the kernel's default, set a moment after the switch appears
-		[ -e sync ] && (sleep 0.5; echo 1 > rf/rfkill\$n/state) &
-		exit \$(cat rc)
-		S
-		chmod +x "$t/bin/nmcli" "$t/hibernate"
-		GLASSINE_RUN="$t/run" GLASSINE_POWER_CONF="$t/power.conf" PATH="$t/bin:$PATH" "$srcdir/powerd-test" 2> "$t/log" &
-		P=$!
-		sleep 0.5
-	}
-	_pb_until() {       # _pb_until SECONDS COMMAND...: until it succeeds
-		s=$(( $1 * 10 )); shift
-		until "$@" 2>/dev/null; do
-			[ $s -gt 0 ] || { echo "powerd: bluetooth: not '$*'"; cat "$t/log"; kill $P; return 1; }
-			sleep 0.1; s=$((s - 1))
-		done
-	}
-	_pb_is() { [ "$(cat "$t/rf/rfkill$1/state")" = "$2" ]; }
-	_pb_awake() { [ "$(grep -c 'awake after' "$t/log")" = "$1" ]; }
-	_pb_stop() { kill $P; wait $P 2>/dev/null || :; }
-	_pb_hib() { kill -USR2 $P; _pb_until 10 _pb_awake "$1"; }
-
-	# three hibernations: off during each, on again after it, whatever the number
-	_pb_start '' 1
-	for s in 1:4 2:6 3:8; do _pb_hib "${s%:*}" && _pb_until 3 _pb_is $((2 + 2 * $(grep -c 'awake after' "$t/log"))) 1 || return 1; done
-	[ "$(tr -d '\n' < "$t/at_hibernate")" = 000 ] && [ "$(cat "$t/rf/rfkill1/state")" = 1 ] \
-		|| { echo "powerd: bluetooth on during a hibernation, or the WiFi switch changed"; cat "$t/log"; _pb_stop; return 1; }
-	_pb_stop
-	# off before: off after, also when the kernel sets its default late
-	_pb_start '' 0; : > "$t/sync"
-	_pb_hib 1 || return 1
-	sleep 2.5; _pb_is 4 0 || { echo "powerd: bluetooth came on after a hibernation"; cat "$t/log"; _pb_stop; return 1; }
-	# and then left alone: the user turns it on
-	echo 1 > "$t/rf/rfkill4/state"; sleep 1; _pb_is 4 1 || { echo "powerd: bluetooth: the user's change undone"; _pb_stop; return 1; }
-	_pb_stop
-	# the switch appears after the wake; hibernated again before that, the state is kept
-	_pb_start '' 0; : > "$t/late"
-	_pb_hib 1 || return 1
-	_pb_until 5 _pb_is 4 0 || return 1
-	_pb_hib 2 || return 1
-	sleep 0.2; [ ! -e "$t/rf/rfkill6" ] || { echo "powerd: test: the switch is not late"; _pb_stop; return 1; }
-	rm "$t/late"; echo 10 > "$t/no"; _pb_hib 3 && _pb_until 4 _pb_is 10 0 || return 1
-	_pb_stop
-	# on before, and it appears only while the next hibernation starts: off in that one,
-	# on after it
-	_pb_start '' 1; : > "$t/late"
-	_pb_hib 1 || return 1
-	sleep 1.5; rm "$t/late"
-	_pb_hib 2 && _pb_until 3 _pb_is 6 1 || return 1
-	[ "$(tr -d '\n' < "$t/at_hibernate")" = 00 ] || { echo "powerd: a late bluetooth on during a hibernation"; cat "$t/log" "$t/at_hibernate"; _pb_stop; return 1; }
-	_pb_stop
-	# no switch before: one that appears is left alone
-	_pb_start '' ''
-	_pb_hib 1 || return 1
-	sleep 1.5; _pb_is 4 1 || { echo "powerd: bluetooth: a switch that was not there is turned off"; _pb_stop; return 1; }
-	_pb_stop
-	# a hibernate refused during a sleep: off again while it sleeps on, on at the wake
-	_pb_start 'hibernate_after_min=1\n' 1; echo 3 > "$t/rc"
-	kill -USR1 $P
-	_pb_until 15 grep -q 'refused or failed' "$t/log" && _pb_until 3 _pb_is 4 0 || return 1
-	_pb_awake 0 || { echo "powerd: a refused hibernate ended the sleep"; _pb_stop; return 1; }
-	echo ' 99:  1  stand-in  pm8941_pwrkey' > "$t/irq"
-	_pb_until 6 _pb_awake 1 && _pb_until 3 _pb_is 4 1 || return 1
-	_pb_stop
-	# a plain sleep without a hibernate
-	_pb_start 'hibernate_after_min=0\n' 1
-	kill -USR1 $P; _pb_until 5 _pb_is 3 0 || return 1
-	sleep 2         # the interrupt counts are taken after the sleep page's 1.2 s
-	echo ' 99:  1  stand-in  pm8941_pwrkey' > "$t/irq"
-	_pb_until 6 _pb_awake 1 && _pb_until 2 _pb_is 3 1 || return 1
-	_pb_stop
+	! GLASSINE_RUN="$t/run" /usr/sbin/glassine-powerd -s >/dev/null || { echo "powerd: suspends with a shutdown record"; return 1; }
+	unset GLASSINE_POWERD_HW GLASSINE_ROOT
 }
 
 # device-data.list in the format of GlassineOS/boot docs/kernel-artifacts.md: format=1
@@ -736,8 +643,7 @@ package() {
 	install -Dm755 "$srcdir"/glassine-ddr "$pkgdir"/usr/sbin/glassine-ddr
 	install -Dm755 "$srcdir"/glassine-gpu-dumps "$pkgdir"/usr/sbin/glassine-gpu-dumps
 	install -Dm644 "$srcdir"/glassine-gpu-dumps.rules "$pkgdir"/usr/lib/udev/rules.d/90-glassine-gpu-dumps.rules
-	install -Dm755 "$srcdir"/glassine-powerd "$pkgdir"/usr/sbin/glassine-powerd
-	install -Dm755 "$srcdir"/glassine-powerd.initd "$pkgdir"/etc/init.d/glassine-powerd
+	install -Dm644 "$srcdir"/powerd-hardware.conf "$pkgdir"/usr/share/glassine/powerd-hardware.conf
 	install -Dm644 "$_inst"/devices/onyx-noteair.toml "$pkgdir"/usr/share/glassine/device.toml
 	install -Dm644 "$srcdir"/derived/device-data.list "$pkgdir"/usr/share/glassine/device-data.list
 	install -Dm644 "$srcdir"/epd.conf "$pkgdir"/etc/glassine/epd.conf
@@ -776,8 +682,6 @@ d2f6b1b29bce4d23794f7fc1ee9535838f14cfdb2e4f7a61d601a8f8e2229db45e061d43045ffebe
 5946fc2ce4e8311e5be331a9c9bd305942340436bb4c7864e101365f633342f0b56c7a26a0e6453cfeff46dfb3a0c99db0a0f6c40f541e1562a1ed44338ce3d5  glassine-ddr
 e3133d1f11a6518b46d502337335b21847235922fa20e39de1907ab3ad9fe6b2cb3613c808403079404ba10eaa2e86e09f8faebb3f9c954eaf72fb45633158c3  glassine-gpu-dumps
 23d4261d656e5154f84f50a87a07690060842eb160fec9a09b33f39c21933f2e2caf98a696cee88fd42c515dd4773b988cb7057291d395e308306c417889fe66  glassine-gpu-dumps.rules
-165f5e307616213699f3841415f8574689cbbf6c7d4cbc92e7c9702c97e6468d24a755cda9123170edb0f537b4edf95dfbbfe2c421d572e3c311bb04d34bdf03  glassine-powerd.c
-ebad1a3c0674d587a22c037b89d4cb2ce6d717ac96158cc84dd4c92e1076168ae3b7c05d9b1a8b316f6b524322602ce8f0dc33b5daaa94e710cf33ff4eb7765a  glassine-powerd.initd
 1f3f012fcfebda0093884eb3e7e6ecef835268f3b5a7646bf4690aa8970cefd4b7641fa64d36e86664ec31c098823acd22ed3ae6a453c0dce4ca0f08a66395af  glassine-session.confd
 68ad80fc103c1009204165dcc8483ed764a20e9247992ae928c0ff0a10925c6dce88370b1d29863aae464ba72989db2197cf034343ccd02d47c1625b2ac28f0e  glassine-splash.initd
 77b6d6a9f7cd1600cb0b1d19b8baeae54e75211b6cfd8f78268dc027c2d7f5d006e75e67ba0444438439120ad7fcb5fcfe076a63e5311ce192b92acc210a6563  hibernate-bluetooth
@@ -792,5 +696,6 @@ c3271bae55269785c03e7ed9c56359b9faf841efb75ef94bb68f3a01f083ee8bce1c3373e86a7088
 4f1c77e26f7de40cf0fc665610ad8c70f042ff2930fec2ed80edd477757e6734f768816c53d8eebf2c909aa38308f06f795171765fe03dbcade074fa8d3572b1  onyx-noteair-bringup.initd
 03b41e8e1e1094c8e65fa797893ba840cd51e879833781e55cb405a2c7c90e7a97e74955ae547695e13a10ea03543abc222f0bac16e8025c8f9bac4287e96d9f  onyx-noteair-bringup.modprobe
 c82a04ed6cf8391dbbdd81c0fc5c1b3a3aec1cb87f68d4afbcf70c03f1098d29115273e3f2f409be0d3282fb6ddaeedc0918859e0fa1a20bce88e721af8daca2  onyx-noteair-tune.initd
+4b5c5a987ff094f1a4b0d9394f7afad54a5054b4d4b5f87c5f1ee2f26910cfd300c8e6235e86f32024abcd1e2bd9fb0451b48a08ee739cff84849b2dbdccad62  powerd-hardware.conf
 46dade4c54d7a4d91c26a658d0546a4a32583fa1e8cab12eab60b5bf6f710f6d6a2ef634c0b9dd95a087b1e86032bf7f4a56fcfd2a53a3f1759497ad63e6ba55  waveform.health
 "

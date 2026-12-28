@@ -29,14 +29,25 @@ service `glassine-powerd`, its log `/var/log/glassine-powerd.log`.
    draws the sleep picture and restores the page.
 8. **A device nothing is known about.** The service runs, and suspends nothing it could
    not wake.
+9. **On the charger.** On a device whose kernel suspends while charging, the power key and
+   the cover sleep it plugged in too, and plugging or unplugging leaves it asleep.
 
 ## Rules
 
 Sleep and wake:
 
 - **R1** A sleep ends only by the person: the power key, the cover opening, a charger
-  coming online (or a successful resume from hibernation).
-- **R2** A charger online: no suspend is tried and no idle sleep happens.
+  coming online unless `sleep_on_charger=1` (or a successful resume from hibernation).
+- **R2** A charger online: no idle sleep, and no suspend is tried. With
+  `sleep_on_charger=1` the power key, the cover and `SIGUSR1` suspend all the same, and a
+  charger's `online` neither ends the sleep nor matters to it; R6 and R7 hold.
+- **R14** A sleep that starts itself (`hibernate_after_min`) starts only on battery: with a
+  charger online at the deadline, it is put off by the same time again.
+- **R15** One press does one thing. Only a press (value 1) counts, never its auto-repeat or
+  release; what the inputs queued before the first suspend is read away, so the press that
+  started the sleep is not its wake reason; after a wake the queue is read away again and
+  presses are ignored for 1.5 s. With named interrupts (R4) the counts are taken after the
+  sleep's preparation: a key still held then and released during the sleep can end it.
 - **R3** Once a shutdown has started (`/run/glassine-shutdown-screen.lock` or
   `/run/glassine/shutdown`), no suspend and no hibernate.
 - **R4** Where the hardware file names interrupts (`wake_irq`), a wakeup is the person's
@@ -109,6 +120,7 @@ What the hook must do:
 | `sensor_pause` | IIO devices whose name starts with this have their buffer off during a sleep | none |
 | `sleep_stats_dir`, `sleep_stats`, `sleep_stats_hz` | low-power statistics files (comma-separated names) and their tick rate, for the log | none |
 | `usb_rebind_driver`, `usb_rebind_device` | USB glue that is detached and bound again around a sleep (both) | USB is left alone |
+| `sleep_on_charger` | `1`: suspend with a charger online too (R2) | `0`: not with a charger |
 | `rtc_alarm` | the `wakealarm` file | `/sys/class/rtc/rtc0/wakealarm` |
 | `sleep_hook`, `sleep_hook_timeout` | the sleep picture program (R12, R13) | no hook, 5 s |
 

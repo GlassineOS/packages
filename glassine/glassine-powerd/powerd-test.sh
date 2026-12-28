@@ -137,6 +137,51 @@ for c in rn5t618-usb rn5t618-adp; do
 	is sys/power/state '' && is $lamp 137 || fail "$c: slept with a charger"
 done
 
+CASE="sleep_on_charger=0"
+reader; put sys/class/power_supply/rn5t618-usb/online 1; echo sleep_on_charger=0 > "$T/hw"; start 'idle_sleep_min=0\n'
+power; until_ 3 logged 'power key: USB connected, suspend impossible, ignored'
+is sys/power/state '' || fail "slept with a charger"
+
+CASE="sleep on the charger"
+usb=sys/class/power_supply/rn5t618-usb/online
+reader; put $usb 1; echo sleep_on_charger=1 > "$T/hw"; start 'idle_sleep_min=1\n'
+until_ 15 logged 'idle, no sleep: USB connected'
+is sys/power/state '' && ! logged 'sleep (' || fail "idle sleep with a charger"
+printf 'idle_sleep_min=0\n' > "$T/power.conf"
+power; until_ 3 logged 'sleep (power key)'; asleep
+is $lamp 0 || fail "the light stays on"
+sleep 1; put $usb 0; sleep 1.5; put $usb 1; sleep 6
+! logged 'woken' && ! logged 'awake after' || fail "a charger ends the sleep"
+power; awake 1 14; logged 'woken by power key' || fail "not woken by the key"
+n=$(sed -n 's/.*awake after .*, \([0-9]*\) spurious.*/\1/p' "$T/log")
+[ "$n" -le 17 ] || fail "$n suspends in 9 s: a hot loop"
+lid 1; until_ 3 logged 'sleep (cover)'; asleep; sleep 1; ! logged 'awake after' 2 || fail "the cover's sleep ends"
+lid 0; awake 2
+kill -USR1 $P; until_ 3 logged 'sleep (menu)'; asleep; power; awake 3
+
+# a sleep on a charger doesn't end in a hibernate; unplugged, the next deadline does
+CASE="no hibernate on the charger"
+reader; put $usb 1; echo sleep_on_charger=1 > "$T/hw"
+printf '#!/bin/sh\nexit 0\n' > "$R/usr/sbin/glassine-hibernate"; chmod +x "$R/usr/sbin/glassine-hibernate"
+start 'idle_sleep_min=0\nhibernate_after_min=1\n'
+power; asleep; sleep 5
+! logged 'hibernat[ei]' 2 && ! logged 'awake after' || fail "hibernated on the charger"
+put $usb 0; until_ 8 logged 'slept 1 min: hibernate'; awake 1
+
+# one press is one thing: its repeats and release neither wake nor sleep, and what
+# follows the waking press within the grace time is not a new sleep
+CASE="one press, one action"
+reader; start 'idle_sleep_min=0\n'
+ev 0 1 116 1; until_ 3 logged 'sleep (power key)'
+ev 0 1 116 2                       # held while the sleep is prepared
+asleep; ev 0 1 116 2; sleep 1; ev 0 1 116 2; ev 0 1 116 0; sleep 1
+! logged 'woken' || fail "the sleeping press wakes"
+ev 0 1 116 1; until_ 8 logged 'awake after'
+ev 0 1 116 2; ev 0 1 116 0; power; sleep 2.5
+[ $(grep -c 'sleep (' "$T/log") = 1 ] || fail "the waking press sleeps again"
+: > "$R/sys/power/state"; power; until_ 3 logged 'sleep (power key)' 2; asleep
+power; awake 2
+
 CASE="refused suspend"
 reader; rm "$R/sys/power/state"; mkdir "$R/sys/power/state"; start 'idle_sleep_min=0\n'
 power; until_ 8 logged 'suspend refused (1)'

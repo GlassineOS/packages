@@ -21,8 +21,10 @@
  * session is resumed (or the kernel refused: then the page simply comes back).
  * hibernate_after_min > 0: a sleep on battery that lasts that long ends in a
  * hibernate (an RTC alarm wakes us for it); a refused hibernate keeps sleeping.
- * With USB connected the kernel refuses to suspend: not tried, and no idle
- * sleep then. No idle sleep either while an ALSA playback stream runs (music;
+ * With a charger online no suspend is tried, unless the hardware file says
+ * sleep_on_charger=1 (a kernel that suspends then): the key, the cover and SIGUSR1
+ * sleep, and a plug or unplug does not end it by itself. Never an idle sleep with a
+ * charger online. No idle sleep either while an ALSA playback stream runs (music;
  * PipeWire closes the device ~5 s after the last sound) or while
  * /run/glassine-no-sleep exists (a root job that must finish).
  * Once a shutdown has started, no suspend at all, whatever asks (power key, cover,
@@ -219,6 +221,7 @@ static struct {
     char rtc[128];
     char hook[160];
     int hook_s;
+    int on_charger;                     /* suspend with a charger online too */
 } hw = { .rtc = RTC_ALARM, .hook_s = 5 };
 
 static void load_hw(void)
@@ -255,6 +258,7 @@ static void load_hw(void)
         KEY("sleep_hook", hook);
 #undef KEY
         else if (!strcmp(k, "light_current")) hw.current = atoi(v);
+        else if (!strcmp(k, "sleep_on_charger")) hw.on_charger = atoi(v) == 1;
         else if (!strcmp(k, "sleep_stats_hz")) hw.stats_hz = atol(v);
         else if (!strcmp(k, "sleep_hook_timeout")) hw.hook_s = atoi(v) < 1 ? 1 : atoi(v) > 30 ? 30 : atoi(v);
         else if (!strcmp(k, "wake_irq")) {
@@ -1025,7 +1029,7 @@ static int64_t boot_ms(void)            /* counts the time suspended too */
  * hib: hibernate at once (the Power popup) instead of a suspend */
 static void do_sleep(const char *why, int hib)
 {
-    if (!hib && usb_online()) {
+    if (!hib && !hw.on_charger && usb_online()) {
         stamp(); fprintf(stderr, "%s: USB connected, suspend impossible, ignored\n", why);
         return;
     }
@@ -1091,13 +1095,18 @@ static void do_sleep(const char *why, int hib)
         for (int i = 0; i < hw.nwake; i++) if (c1[i] != c0[i]) { user = i; break; }
         const char *woke = user >= 0 ? hw.wake[user] : by_input ? input_wake() : NULL;
         if (woke) { stamp(); fprintf(stderr, "woken by %s\n", woke); break; }
-        if (usb_online()) { stamp(); fprintf(stderr, "woken, USB connected\n"); break; }
+        /* where a sleep may begin with a charger online, one being online says nothing */
+        if (!hw.on_charger && usb_online()) { stamp(); fprintf(stderr, "woken, USB connected\n"); break; }
         if (alarm_at && time(NULL) >= alarm_at - 2) {
             stamp(); fprintf(stderr, "slept %d min: ", cf.wifi_after);
             wifi_set(0); wifi_is = 0; alarm_at = 0;
             arm_alarm(0, hib_at);
         }
-        if (hib_at && time(NULL) >= hib_at - 2) {
+        if (hib_at && time(NULL) >= hib_at - 2 && usb_online()) {
+            /* only a sleep on battery ends in a hibernate: ask again later */
+            hib_at = time(NULL) + (time_t)cf.hib_after * MINUTE;
+            arm_alarm(alarm_at, hib_at);
+        } else if (hib_at && time(NULL) >= hib_at - 2) {
             stamp(); fprintf(stderr, "slept %d min: hibernate\n", cf.hib_after);
             hib_at = 0;
             arm_alarm(alarm_at, 0);

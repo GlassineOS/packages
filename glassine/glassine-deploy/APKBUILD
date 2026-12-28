@@ -113,10 +113,13 @@
 # 0.17.0 (boot#143): disks without partition names (MBR): PARTUUID=<id> in board.conf and
 # deploy.conf; WRITE_MIN_SECTOR, a sector below which nothing is written; CMDLINE_MAX and
 # CMDLINE_MAX_WORDS, a boot loader's limits; boot images with a 32-bit ARM zImage.
+# 0.18.0 (boot#144): developer access has switches, for USB and for Wi-Fi (off until somebody turns them on;
+# glassine-shell's Settings has the page), and computers are allowed on the device; a NetworkManager
+# dispatcher script makes Wi-Fi access follow the network.
 pkgname=glassine-deploy
-pkgver=0.17.0
-# GlassineOS/boot main (boot#131 to #143)
-_commit=50b28cd4af27578a9d4e5f59a8b66bf1bc80ea9a
+pkgver=0.18.0
+# GlassineOS/boot main (boot#131 to #144)
+_commit=369e28c5dfefd2c8960a3d66510e9a2233fcb04c
 pkgrel=0
 pkgdesc="GlassineOS deployments: read-only bases, tried updates, reset, hibernation"
 url="https://github.com/GlassineOS/boot"
@@ -154,6 +157,7 @@ package() {
 		install -Dm755 openrc/$f "$pkgdir"/etc/init.d/$f
 	done
 	ln -s glassine "$pkgdir"/usr/sbin/apk
+	install -Dm755 networkmanager/60-glassine-devmode "$pkgdir"/usr/lib/NetworkManager/dispatcher.d/60-glassine-devmode
 	install -Dm755 libexec/soft-start "$pkgdir"/usr/lib/glassine-boot/soft-start
 	install -Dm755 glassine-layer "$pkgdir"/usr/lib/glassine-boot/glassine-layer
 	for f in glassine-state.sh glassine-root.sh glassine-accounts.sh glassine-device.sh glassine-bootpart.sh; do
@@ -184,5 +188,5 @@ _bootimg() {
 }
 
 sha512sums="
-1b786335f75adf6a1f50283982ccfb9ca976d5c6540a5444a6857ccb303833ffcf1c510c143f24d1be8aa7906c05259d58638af54e6b97c07d897798e85b0912  boot-50b28cd4af27578a9d4e5f59a8b66bf1bc80ea9a.tar.gz
+53e48da81fd9a3f75d6c2cd0265fcd454d880c1caf7fc1163a8be974707f034d4745aba8d7006a24dbfac3621c85a61be9a92081608995c65638b4ff87fff32a  boot-369e28c5dfefd2c8960a3d66510e9a2233fcb04c.tar.gz
 "

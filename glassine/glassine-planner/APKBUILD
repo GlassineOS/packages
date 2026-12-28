@@ -10,10 +10,10 @@
 # that is optional on purpose, so it is not in depends: without the service Ask says it is
 # missing and the planner works as before. Install glassine-search to get it.
 pkgname=glassine-planner
-pkgver=0_git20261213
-# GlassineOS/planner main (the theme's colours, ornaments and the person's font, planner#85)
-_commit=f65e80b035c59d62e2b8238d91ea5ab752dfc585
-pkgrel=1
+pkgver=0_git20261228
+# GlassineOS/planner main (German, planner#88; crash fix and event cards, planner#86, #87)
+_commit=a8839000ea129acf998e1a373421bb53ac38ec22
+pkgrel=0
 pkgdesc="GlassineOS planner: days, weeks and months written with the pen"
 url="https://github.com/GlassineOS/planner"
 arch="all"
@@ -35,6 +35,7 @@ makedepends="
 	libxkbcommon-dev
 	linux-headers
 	pango-dev
+	python3
 	wayland-dev
 	wayland-protocols
 	"
@@ -60,5 +61,5 @@ package() {
 	make UI_SYSTEM=1 DESTDIR="$pkgdir" PREFIX=/usr install
 }
 sha512sums="
-b6d0ba860836673678ae80d6e90a480d8d262721728181579bb14d5a117354ad9b0126531c9665e452ad5fe34ddcc83caf5be3f686ea46115e7f96fc36c128bb  planner-f65e80b035c59d62e2b8238d91ea5ab752dfc585.tar.gz
+27ab529ce73248b735eef0c15a9ca4c61cd0f4537a7b30a41148c55b295383c3ccdacf2e523ccadb6a8529b0994e1d95b61a903b0413cf1d51900a72cd64929c  planner-a8839000ea129acf998e1a373421bb53ac38ec22.tar.gz
 "

@@ -9,9 +9,9 @@
 # tools for the assistant (/usr/share/glassine/tools/, /usr/libexec/glassine-pim/tools) run
 # only when the assistant calls them.
 pkgname=glassine-pim
-pkgver=0_git20261227
+pkgver=0_git20261228
 # GlassineOS/pim main
-_commit=256f32fb1677fd674377c90415f2e0d6cb3196f3
+_commit=dd090dafa56a388d45ba0f80df6fccdb3acf4460
 pkgrel=0
 pkgdesc="GlassineOS calendar and contacts store, account service and sync"
 url="https://github.com/GlassineOS/pim"
@@ -41,5 +41,5 @@ package() {
 	make DESTDIR="$pkgdir" PREFIX=/usr install
 }
 sha512sums="
-9b22a2384f58f288d1432d3ac3d8b0be5e4cd4a2f4b2dbc302a367dbe594f8e548927723f3beda0e94908f1bdaf2cfd65956713d6c1b22341a78ae3f65531b04  pim-256f32fb1677fd674377c90415f2e0d6cb3196f3.tar.gz
+a7c287d326e4b69456114f67ba949fd4ac32122dca1e73eda14073ecbc39e2f54a1801bcb3f089f72f69afabbc32d60616db170d24997ba8e2340b48e434ec91  pim-dd090dafa56a388d45ba0f80df6fccdb3acf4460.tar.gz
 "

@@ -49,7 +49,21 @@ build() {
 	make UI_SYSTEM=1 PREFIX=/usr
 }
 
+# The tests run the sandbox, and an emulator of a processor (32-bit ARM on a build machine that
+# can't run it, docker-build.sh) takes no system call filters: ask for one that allows all.
+_takes_filters() {
+	printf '%s\n' '#include <linux/filter.h>' '#include <linux/seccomp.h>' '#include <sys/prctl.h>' \
+		'int main(void) { struct sock_filter f = BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW);' \
+		'struct sock_fprog p = { 1, &f }; return prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) ||' \
+		'prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &p); }' | ${CC:-gcc} -x c -o "$srcdir"/filters - &&
+		"$srcdir"/filters
+}
+
 check() {
+	if [ "$CARCH" = armv7 ] && ! _takes_filters; then
+		warning "tests skipped: an emulated processor, which has no system call filters"
+		return 0
+	fi
 	make UI_SYSTEM=1 PREFIX=/usr check
 }
 

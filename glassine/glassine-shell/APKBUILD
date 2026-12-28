@@ -18,11 +18,11 @@
 # The glassine-zram service isn't enabled here: an image adds it to a runlevel.
 pkgname=glassine-shell
 pkgver=0_git20261228
-# GlassineOS/shell main (what the assistant asks before it changes a setting is in the device's language, shell#138)
-_commit=279c42ca2d05df155d4286b11bd63489f8485686
+# GlassineOS/shell main (setup on a small screen, helper programs out of the drawer)
+_commit=9514cd1a01c93cc7cfd97764d37666ad2e764225
 # google/fonts, as in the shell's fonts/fetch-fonts.sh
 _gf=https://raw.githubusercontent.com/google/fonts/0b58fb370093f9a9f4ff785d94405710b79de67c/ofl
-pkgrel=1
+pkgrel=2
 pkgdesc="GlassineOS e-ink desktop: shell, window model, settings, sway session"
 url="https://github.com/GlassineOS/shell"
 arch="all"
@@ -60,7 +60,7 @@ depends="
 	sway
 	sway-glassine>=1.10.1_git20261119-r7
 	wireplumber
-	wvkbd-glassine
+	wvkbd-glassine>=0.21_p13
 	"
 # python3: the translations (tools/i18n)
 # cargo: Settings, the setup and their helpers (rust/); their crates are fetched in prepare
@@ -137,7 +137,7 @@ fonts() {
 }
 
 sha512sums="
-89d4b0f773823ec022e38365ee8b3ac17664b580f8ac34e3f94ca7ca8c07f4f3ca8e407b65e47bdb7cfe4ca2ef8d10abd2c37a34c7345c5f92eb9322fa17d5eb  shell-279c42ca2d05df155d4286b11bd63489f8485686.tar.gz
+bf3e38940d3154b007b99b3dde606762cd08152d2a49758dc7662f8296e82769b183e8aa7b6bd6b638a1b2eae66d85b9d8c1774132cd6707dbc2b4e83b4302cb  shell-9514cd1a01c93cc7cfd97764d37666ad2e764225.tar.gz
 f6227ae0b96a951e5282babc44864893e92d12f6dcfe8c8bd7b548ca0f239bc71fc88ad17ddb5de45fc36a38896e1dbe1075a3260562a13db733a18e820f1442  IBMPlexSans-VF.ttf
 cea00ba67a618a50f318ed0baa07085e1dffe1ab90875ed7b5295d81040a62b6d71f08b1c416d78c0ebff324676c778855ac90d595082a8eb222dc7afb31d552  IBMPlexMono-Regular.ttf
 8bc228f89d2045902e2dc71387a6bef978d6b1f27467c5419f0d405803d5037f0c157ec2dd40d95bcc5b93d9f17e59c0c00701f88a1ffb18a9050d2564cf19a2  IBMPlexMono-Medium.ttf

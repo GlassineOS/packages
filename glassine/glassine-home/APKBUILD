@@ -7,8 +7,8 @@
 pkgname=glassine-home
 pkgver=0_git20261228
 # GlassineOS/home main (German; the device's language, home#29)
-_commit=e0911afefc89dd99a2388eac9a9c6c7ff997f19d
-pkgrel=0
+_commit=5bd3093bce49caff942540ffc2c5e2414b7aedbb
+pkgrel=1
 pkgdesc="GlassineOS Home screen and its widget runtime"
 url="https://github.com/GlassineOS/home"
 subpackages="$pkgname-dev $pkgname-thumbnailers"
@@ -74,5 +74,5 @@ thumbnailers() {
 	amove usr/bin/glassine-epub-thumbnailer usr/bin/glassine-pdf-thumbnailer usr/share/thumbnailers
 }
 sha512sums="
-eb56a8c3c616ecffba02f096df5016c723d55b43af0fb6c366d0fd63233332e262eacaece6eb51a6b7cabdbeb8499d6a35bc0e1e48a6666b169e03dafe038770  home-e0911afefc89dd99a2388eac9a9c6c7ff997f19d.tar.gz
+717b144f74793641b3df62be3ddcf030b6313f84bc43d3759c5b090486939bd246256030ab852a4fbdf0c1f734638e71e3cd562b067aff47ff20ab797d0869fb  home-5bd3093bce49caff942540ffc2c5e2414b7aedbb.tar.gz
 "

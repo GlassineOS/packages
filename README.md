@@ -17,6 +17,9 @@ It is published for three architectures, each a directory below that URL:
   `glassine-shell`, `glassine-home`, `glassine-ui`, `wvkbd-glassine`, handwriting and its
   models, the planner, the assistant). PCs take everything else, Mesa included, from Alpine.
 
+`glassine-epdd-controller` is the same daemon built for a panel with a display controller of
+its own, `arch="armv7"`; it takes `glassine-epdd`'s place on such a device.
+
 Recipes for the Note Air's hardware (`forks/mesa`, `glassine-epdd`, `glassine-slot`,
 `qrtr-diag-sink`, `device-onyx-noteair`,
 `mesa-flatpak-glassine`) are `arch="aarch64"`. A recipe published for PCs is added to

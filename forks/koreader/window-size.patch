@@ -1,7 +1,11 @@
+KOReader is a Wayland program where there is Wayland. SDL goes through Xwayland on a compositor
+without fifo-v1 (sway), and Xwayland's windows have no fractional scale: the page was drawn at 872
+pixels across and enlarged to the screen's 1404, blurred and too large.
+
 Text and buttons are as large whatever size the window had. KOReader sizes them by its window
 when it starts, and it starts with the size it had saved: after a session beside another window
-everything was a third smaller. They go by the screen now, and by its scaled size, as the
-Flathub KOReader shows them: by its pixels everything was a third larger there.
+everything was a third smaller. They go by the whole screen now, in pixels: as large as in an
+unchanged KOReader that starts over the whole screen, so its settings fit here unchanged.
 
 And pages are sharp from the start. A window's size in pixels can change without its size in
 units: a compositor with a fractional scale rounds it once the window is shown (1404x1873
@@ -11,23 +15,33 @@ little blurred. It happened whenever KOReader started with the size it had saved
 
 --- a/base/ffi/SDL3.lua
 +++ b/base/ffi/SDL3.lua
-@@ -245,6 +245,15 @@
+@@ -168,6 +168,10 @@
+         -- Prefer X11 over Wayland on Ubuntu Touch.
+         -- Cf. https://github.com/koreader/koreader/issues/4960#issuecomment-4519022077
+         SDL.SDL_SetHint("SDL_VIDEO_DRIVER", "x11")
++    elseif os.getenv("WAYLAND_DISPLAY") then
++        -- SDL goes through Xwayland on a compositor without fifo-v1 (sway). Its windows have no
++        -- fractional scale: the page is drawn small and enlarged. SDL_VIDEO_DRIVER still decides.
++        SDL.SDL_SetHint("SDL_VIDEO_DRIVER", "wayland,x11")
+     end
+ 
+     if SDL.SDL_Init(bit.bor(SDL.SDL_INIT_VIDEO,
+@@ -245,6 +249,14 @@
      S.texture = S.createTexture()
  end
  
-+-- The screen's size, nil if unknown: in units (what a scaled desktop says it has), or in real
-+-- pixels where the page goes to the window through shared memory, which always sized by them.
++-- The screen's size in real pixels, nil if unknown.
 +function S.screenSize()
 +    local mode = SDL.SDL_GetCurrentDisplayMode(SDL.SDL_GetPrimaryDisplay())
 +    if mode == nil or mode.w <= 0 or mode.h <= 0 then return end
-+    local density = S.pixels and mode.pixel_density > 0 and tonumber(mode.pixel_density) or 1
++    local density = mode.pixel_density > 0 and tonumber(mode.pixel_density) or 1
 +    return mode.w * density, mode.h * density
 +end
 +
  function S.startTextInput()
      -- Start delivering Unicode text as well as keypresses - this will
      -- handle things like Shift-numbers and letters according to the layout
-@@ -771,8 +780,17 @@
+@@ -771,8 +783,17 @@
              SDL.SDL_RenderTexture(S.renderer, S.texture, nil, nil)
              SDL.SDL_RenderPresent(S.renderer)
          end

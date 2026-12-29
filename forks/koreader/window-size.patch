@@ -1,6 +1,7 @@
 Text and buttons are as large whatever size the window had. KOReader sizes them by its window
 when it starts, and it starts with the size it had saved: after a session beside another window
-everything was a third smaller. They go by the screen now.
+everything was a third smaller. They go by the screen now, and by its scaled size, as the
+Flathub KOReader shows them: by its pixels everything was a third larger there.
 
 And pages are sharp from the start. A window's size in pixels can change without its size in
 units: a compositor with a fractional scale rounds it once the window is shown (1404x1873
@@ -10,22 +11,23 @@ little blurred. It happened whenever KOReader started with the size it had saved
 
 --- a/base/ffi/SDL3.lua
 +++ b/base/ffi/SDL3.lua
-@@ -245,6 +245,14 @@
+@@ -245,6 +245,15 @@
      S.texture = S.createTexture()
  end
  
-+-- The screen's size in real pixels, nil if unknown.
++-- The screen's size, nil if unknown: in units (what a scaled desktop says it has), or in real
++-- pixels where the page goes to the window through shared memory, which always sized by them.
 +function S.screenSize()
 +    local mode = SDL.SDL_GetCurrentDisplayMode(SDL.SDL_GetPrimaryDisplay())
 +    if mode == nil or mode.w <= 0 or mode.h <= 0 then return end
-+    local density = mode.pixel_density > 0 and tonumber(mode.pixel_density) or 1
++    local density = S.pixels and mode.pixel_density > 0 and tonumber(mode.pixel_density) or 1
 +    return mode.w * density, mode.h * density
 +end
 +
  function S.startTextInput()
      -- Start delivering Unicode text as well as keypresses - this will
      -- handle things like Shift-numbers and letters according to the layout
-@@ -771,8 +779,17 @@
+@@ -771,8 +780,17 @@
              SDL.SDL_RenderTexture(S.renderer, S.texture, nil, nil)
              SDL.SDL_RenderPresent(S.renderer)
          end

@@ -1,4 +1,4 @@
-On Wayland, KOReader's page goes to the window through shared memory (wayland-pixels.c)
+On Wayland without a graphics chip, KOReader's page goes to the window through shared memory (wayland-pixels.c)
 instead of OpenGL, which a processor without graphics chip takes seconds for. On the Reader
 (i.MX6SL, 792 MHz, 2026-12-27), a page turn: 2.3 s before, 0.4 s after; the start: 4 s and
 1.2 s to the window; memory: 159 MB and 80 MB.
@@ -6,7 +6,8 @@ instead of OpenGL, which a processor without graphics chip takes seconds for. On
 KOReader also waits for the size the compositor gives its window before it lays out
 anything: dialogs of the start were laid out for a larger window and ran off the screen.
 
-KOREADER_OPENGL=1 brings the old way back (it needs Mesa).
+Only for a device without a graphics chip (no /dev/dri/renderD*): with one, KOReader draws
+as upstream. KOREADER_OPENGL=1 or 0 chooses by hand (1 needs Mesa).
 
 diff -ur a/base/ffi/framebuffer_SDL3.lua b/base/ffi/framebuffer_SDL3.lua
 --- a/base/ffi/framebuffer_SDL3.lua	2026-12-27 11:47:32.382550464 +0100
@@ -67,12 +68,12 @@ diff -ur a/base/ffi/framebuffer_SDL3.lua b/base/ffi/framebuffer_SDL3.lua
 diff -ur a/base/ffi/SDL3.lua b/base/ffi/SDL3.lua
 --- a/base/ffi/SDL3.lua	2026-12-27 11:47:32.382550464 +0100
 +++ b/base/ffi/SDL3.lua	2026-12-27 11:47:32.398031187 +0100
-@@ -79,6 +79,64 @@
+@@ -79,6 +79,77 @@
  end
  
  -- initialization for both input and eink output
-+-- Wayland: the page goes to the window through shared memory (wayland-pixels.c).
-+-- SDL would draw it with OpenGL, which takes a processor without graphics chip seconds.
++-- Wayland without a graphics chip: the page goes to the window through shared memory
++-- (wayland-pixels.c). SDL would draw it with OpenGL, which takes the processor seconds.
 +ffi.cdef[[
 +uint32_t SDL_GetWindowProperties(SDL_Window *);
 +void *SDL_GetPointerProperty(uint32_t, const char *, void *);
@@ -85,6 +86,19 @@ diff -ur a/base/ffi/SDL3.lua b/base/ffi/SDL3.lua
 +void wayland_pixels_close(void);
 +]]
 +local SDL_WINDOW_EXTERNAL_GRAPHICS_CONTEXT = 0x800
++
++local function hasGraphicsChip()
++    local says = os.getenv("KOREADER_OPENGL")
++    if says then return says ~= "0" end
++    for n = 128, 135 do
++        local node = io.open("/dev/dri/renderD" .. n)
++        if node then
++            node:close()
++            return true
++        end
++    end
++    return false
++end
 +
 +local function openPixels()
 +    local ok, lib = pcall(ffi.load, "libs/libkoreader-wayland-pixels.so")
@@ -132,11 +146,11 @@ diff -ur a/base/ffi/SDL3.lua b/base/ffi/SDL3.lua
  function S.open(w, h, x, y)
      if SDL.SDL_WasInit(SDL.SDL_INIT_VIDEO) ~= 0 then
          -- already initialized
-@@ -129,12 +187,15 @@
+@@ -129,12 +200,15 @@
      SDL.SDL_EnableScreenSaver()
      SDL.SDL_SetHint("SDL_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR", "0")
  
-+    local wayland = ffi.string(SDL.SDL_GetCurrentVideoDriver()) == "wayland" and not os.getenv("KOREADER_OPENGL")
++    local wayland = ffi.string(SDL.SDL_GetCurrentVideoDriver()) == "wayland" and not hasGraphicsChip()
 +
      -- set up screen (window)
      local pos_x = tonumber(os.getenv("KOREADER_WINDOW_POS_X")) or x or SDL.SDL_WINDOWPOS_UNDEFINED
@@ -149,7 +163,7 @@ diff -ur a/base/ffi/SDL3.lua b/base/ffi/SDL3.lua
      )
      -- For some mysterious reason, CreateWindow doesn't give a damn about the initial position, and will enforce top-left (we get an SDL_EVENT_WINDOW_MOVED), so, force its hand...
      -- What's even more curious is that we still only get a single SDL_EVENT_WINDOW_MOVED on startup, except that way it's at the requested coordinates...
-@@ -146,6 +207,13 @@
+@@ -146,6 +220,13 @@
      -- Also see <https://github.com/slouken/SDL/commit/c0f9a3d814a815ec6e2822d7fd2e8648df79f7b9>.
      S:stopTextInput()
  
@@ -163,7 +177,7 @@ diff -ur a/base/ffi/SDL3.lua b/base/ffi/SDL3.lua
      S.renderer = SDL.SDL_CreateRenderer(S.screen, nil)
      local output_w = ffi.new("int[1]", 0)
      local output_h = ffi.new("int[1]", 0)
-@@ -685,8 +753,11 @@
+@@ -685,8 +766,11 @@
          -- (partially) on top of it.
          -- Handling `SDL_EVENT_WINDOW_EXPOSED` is the only way to deal with
          -- this without sending regular updates.

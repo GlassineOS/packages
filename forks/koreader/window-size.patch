@@ -1,0 +1,68 @@
+Text and buttons are as large whatever size the window had. KOReader sizes them by its window
+when it starts, and it starts with the size it had saved: after a session beside another window
+everything was a third smaller. They go by the screen now, and by its scaled size, as the
+Flathub KOReader shows them: by its pixels everything was a third larger there.
+
+And pages are sharp from the start. A window's size in pixels can change without its size in
+units: a compositor with a fractional scale rounds it once the window is shown (1404x1873
+becomes 1402x1870 at a scale of 1.608). SDL then says only SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED,
+which KOReader ignored: it drew pages of the old size, and each was scaled to the window, a
+little blurred. It happened whenever KOReader started with the size it had saved.
+
+--- a/base/ffi/SDL3.lua
++++ b/base/ffi/SDL3.lua
+@@ -245,6 +245,15 @@
+     S.texture = S.createTexture()
+ end
+ 
++-- The screen's size, nil if unknown: in units (what a scaled desktop says it has), or in real
++-- pixels where the page goes to the window through shared memory, which always sized by them.
++function S.screenSize()
++    local mode = SDL.SDL_GetCurrentDisplayMode(SDL.SDL_GetPrimaryDisplay())
++    if mode == nil or mode.w <= 0 or mode.h <= 0 then return end
++    local density = S.pixels and mode.pixel_density > 0 and tonumber(mode.pixel_density) or 1
++    return mode.w * density, mode.h * density
++end
++
+ function S.startTextInput()
+     -- Start delivering Unicode text as well as keypresses - this will
+     -- handle things like Shift-numbers and letters according to the layout
+@@ -771,8 +780,17 @@
+             SDL.SDL_RenderTexture(S.renderer, S.texture, nil, nil)
+             SDL.SDL_RenderPresent(S.renderer)
+         end
++    elseif event.type == SDL.SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED then
++        -- Nothing to do if the page has this size already. Otherwise as for a new window size,
++        -- which the receiver expects in units.
++        local w, h = S.outputSize()
++        if w and (w ~= S.w or h ~= S.h) then
++            local win_w, win_h = ffi.new("int[1]"), ffi.new("int[1]")
++            SDL.SDL_GetWindowSize(S.screen, win_w, win_h)
++            event.window.data1, event.window.data2 = win_w[0], win_h[0]
++            genEmuEvent(C.EV_SDL, SDL.SDL_EVENT_WINDOW_RESIZED, event.window)
++        end
+     elseif (event.type == SDL.SDL_EVENT_WINDOW_RESIZED
+-             or event.type == SDL.SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED
+              or event.type == SDL.SDL_EVENT_WINDOW_MOVED) then
+         genEmuEvent(C.EV_SDL, event.type, event.window)
+ 
+--- a/base/ffi/framebuffer_SDL3.lua
++++ b/base/ffi/framebuffer_SDL3.lua
+@@ -170,6 +170,17 @@
+     SDL.setWindowIcon(icon)
+ end
+ 
++-- Text and buttons get their size from the screen, not from the window: a tiling compositor
++-- gives a window half the screen, or starts it small.
++function framebuffer:scaleBySize(px)
++    local w, h
++    if not self.dummy then w, h = SDL.screenSize() end
++    if not w then return framebuffer.parent.scaleBySize(self, px) end
++    local size_scale = math.min(w, h) / 600
++    local dpi_scale = self.dpi_override and self.dpi / 160 or size_scale
++    return math.ceil(px * (size_scale + dpi_scale) / 2)
++end
++
+ function framebuffer:close()
+     if SDL.pixels then
+         SDL.pixels.wayland_pixels_close()

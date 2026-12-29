@@ -1,22 +1,24 @@
 # Contributor: Antoine Martin (ayakael) <dev@ayakael.net>
 # Maintainer: Moritz Meißelbach <moritz@glassine.org>
-# KOReader for 32-bit ARM, the reading app of the Reader (GlassineOS/images spec 006).
+# KOReader for our e-ink devices: 32-bit ARM, the reading app of the Reader (GlassineOS/images
+# spec 006), and aarch64.
 # Alpine's recipe (community/koreader in edge, 2026.07.2-r0) and its source. Alpine
 # publishes x86_64 and aarch64 and leaves armv7 out ("Tests fail, segmentation fault"):
-# musl-32bit-types.patch fixes the cause;
-# this package is for armv7 only, so the other devices keep Alpine's own.
+# musl-32bit-types.patch fixes the cause. The other patches are for a black and white screen
+# without a keyboard, on any processor; not for x86_64, where the screen has colours.
 # Built for a Cortex-A9 with NEON (the Reader's i.MX6SL), as KOReader's own packages for
-# readers with that processor: its default, -march=native, is the build machine's, and
-# would crash there.
+# readers with that processor, and for any 64-bit ARM processor: its default, -march=native,
+# is the build machine's, and would crash on a device.
 pkgname=koreader
 pkgver=2026.07.2
-pkgrel=2
+pkgrel=7
 pkgdesc="An ebook reader application supporting PDF, DjVu, EPUB, FB2 and many more formats"
-arch="armv7"
+arch="aarch64 armv7"
 url="https://github.com/koreader/koreader/"
 license="AGPL-3.0-only"
 # SDL loads its Wayland libraries when it starts and names none: without libwayland-egl
-# KOReader crashes before its window. Mesa is not needed: see wayland-pixels.patch.
+# KOReader crashes before its window. Mesa is used where there is a graphics chip, whose
+# image brings it, and not needed without one: see wayland-pixels.patch.
 depends="
 	bash
 	libxkbcommon
@@ -53,6 +55,7 @@ source="
 	reader-display.patch
 	wayland-pixels.c
 	wayland-pixels.patch
+	window-size.patch
 	"
 subpackages="$pkgname-doc"
 builddir="$srcdir"/$pkgname-v$pkgver
@@ -60,7 +63,10 @@ builddir="$srcdir"/$pkgname-v$pkgver
 # has vendored copies of system libraries
 sonameprefix="$pkgname:"
 
-_cpu="-march=armv7-a -mtune=cortex-a9 -mfpu=neon -mthumb -mfloat-abi=hard"
+case "$CARCH" in
+	armv7) _cpu="-march=armv7-a -mtune=cortex-a9 -mfpu=neon -mthumb -mfloat-abi=hard" ;;
+	*) _cpu="-march=armv8-a" ;;
+esac
 
 prepare() {
 	default_prepare
@@ -109,9 +115,9 @@ package() {
 	rm -r "$ko"/spec "$ko"/resources/fonts
 	rm "$ko"/test.db "$ko"/metadata.foo.lua "$ko"/metadata.pdf.lua "$ko"/ev_replay.py
 
-	# nothing in it may need more than an ARMv7 processor
-	local bad
-	bad=$(find "$pkgdir" -type f -exec sh -c 'readelf -A "$1" 2>/dev/null | grep -q "Tag_CPU_arch: v[89]" && echo "$1"' _ {} \;)
+	# nothing in it may need more than an ARMv7 processor (64-bit files don't say)
+	local bad=
+	[ "$CARCH" != armv7 ] || bad=$(find "$pkgdir" -type f -exec sh -c 'readelf -A "$1" 2>/dev/null | grep -q "Tag_CPU_arch: v[89]" && echo "$1"' _ {} \;)
 	[ -z "$bad" ] || { error "built for a newer processor: $bad"; return 1; }
 
 	# version information
@@ -124,5 +130,6 @@ e5f12aecd9ae4ff8b10a9f81dbdd60d43e3d79d54093febe7539ba4831b3327fcfd70b3b5daa70ec
 ab284af3976544fd555a946ba27964b45bb8afd540ebb545e4f8ba0026d98e92772da65c2044aa795b31f28e4ce365cb10035dea7042ee4f0d6077c602dfe143  musl-32bit-types.patch
 d4257e51ee8b22a69ac4e3249e6f564a0524651756e336d3f932bdbae3363f9e89f8241cf2520d430bcaf1014d8a0627261a0372eb74df3efefdabfae52ab58a  reader-display.patch
 d4ff4eff519a4b31f901af49402d6815202b0a114d0461460929aca998001b38e95de7f36f3b716db636412356907ab3c655cea06998fb04f51cdc5f76142e6d  wayland-pixels.c
-75fdc271865aba50590c3b1271bcbe5b344712d6ef68ef08b7bbba447ddce456ac5ccfb330e468a4dab9632cfd1d7de16d32a015dc66654142d5a5a7a58eab6f  wayland-pixels.patch
+11b58720118c81351f29700b6b6b048f93c2897f421b31e8122eb3fe2537616fed6599044560c83e6b3974218416fdb4e3e6e2fcc739baf62d39974297bc6412  wayland-pixels.patch
+ac6855887657fa0926137343ca9f67084085e52dabf0dc6c0c8f4e404d0761f30f315c36819f5757a1087209a4a82e2601c09815f21982c49214a546c7bbf438  window-size.patch
 "

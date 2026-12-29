@@ -11,7 +11,7 @@
 # is the build machine's, and would crash on a device.
 pkgname=koreader
 pkgver=2026.07.2
-pkgrel=4
+pkgrel=5
 pkgdesc="An ebook reader application supporting PDF, DjVu, EPUB, FB2 and many more formats"
 arch="aarch64 armv7"
 url="https://github.com/koreader/koreader/"
@@ -129,5 +129,5 @@ e5f12aecd9ae4ff8b10a9f81dbdd60d43e3d79d54093febe7539ba4831b3327fcfd70b3b5daa70ec
 ab284af3976544fd555a946ba27964b45bb8afd540ebb545e4f8ba0026d98e92772da65c2044aa795b31f28e4ce365cb10035dea7042ee4f0d6077c602dfe143  musl-32bit-types.patch
 d4257e51ee8b22a69ac4e3249e6f564a0524651756e336d3f932bdbae3363f9e89f8241cf2520d430bcaf1014d8a0627261a0372eb74df3efefdabfae52ab58a  reader-display.patch
 d4ff4eff519a4b31f901af49402d6815202b0a114d0461460929aca998001b38e95de7f36f3b716db636412356907ab3c655cea06998fb04f51cdc5f76142e6d  wayland-pixels.c
-25e7bed44fe55214583d6fa12ba3e310ac7a8aa4520c10f4fcf3c069d3e0cde48ee2c809434e158d158bf92f8e03a0ed62e91c11275ae828e4fecc35aa45b192  wayland-pixels.patch
+11b58720118c81351f29700b6b6b048f93c2897f421b31e8122eb3fe2537616fed6599044560c83e6b3974218416fdb4e3e6e2fcc739baf62d39974297bc6412  wayland-pixels.patch
 "

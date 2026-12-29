@@ -1,13 +1,13 @@
-On Wayland without a graphics chip, KOReader's page goes to the window through shared memory
-(wayland-pixels.c) instead of OpenGL, which the processor takes seconds for. On the Reader
+On Wayland without a graphics chip, KOReader's page goes to the window through shared memory (wayland-pixels.c)
+instead of OpenGL, which a processor without graphics chip takes seconds for. On the Reader
 (i.MX6SL, 792 MHz, 2026-12-27), a page turn: 2.3 s before, 0.4 s after; the start: 4 s and
 1.2 s to the window; memory: 159 MB and 80 MB.
 
-With or without one, KOReader also waits for the size the compositor gives its window before it lays out
+KOReader also waits for the size the compositor gives its window before it lays out
 anything: dialogs of the start were laid out for a larger window and ran off the screen.
 
-This is for a device without a graphics chip (no /dev/dri/renderD*). With one, OpenGL
-stays, as upstream; KOREADER_OPENGL=1 or 0 chooses by hand (OpenGL needs Mesa).
+Only for a device without a graphics chip (no /dev/dri/renderD*): with one, KOReader draws
+as upstream. KOREADER_OPENGL=1 or 0 chooses by hand (1 needs Mesa).
 
 diff -ur a/base/ffi/framebuffer_SDL3.lua b/base/ffi/framebuffer_SDL3.lua
 --- a/base/ffi/framebuffer_SDL3.lua	2026-12-27 11:47:32.382550464 +0100
@@ -68,7 +68,7 @@ diff -ur a/base/ffi/framebuffer_SDL3.lua b/base/ffi/framebuffer_SDL3.lua
 diff -ur a/base/ffi/SDL3.lua b/base/ffi/SDL3.lua
 --- a/base/ffi/SDL3.lua	2026-12-27 11:47:32.382550464 +0100
 +++ b/base/ffi/SDL3.lua	2026-12-27 11:47:32.398031187 +0100
-@@ -79,6 +79,84 @@
+@@ -79,6 +79,77 @@
  end
  
  -- initialization for both input and eink output
@@ -81,7 +81,6 @@ diff -ur a/base/ffi/SDL3.lua b/base/ffi/SDL3.lua
 +void SDL_FlushEvent(uint32_t);
 +void SDL_PumpEvents(void);
 +void SDL_Delay(uint32_t);
-+bool SDL_SetRenderDrawColor(SDL_Renderer *, uint8_t, uint8_t, uint8_t, uint8_t);
 +int wayland_pixels_open(void *, void *);
 +int wayland_pixels_show(const uint8_t *, int, int, int, int, int, int, int);
 +void wayland_pixels_close(void);
@@ -127,16 +126,10 @@ diff -ur a/base/ffi/SDL3.lua b/base/ffi/SDL3.lua
 +-- that the first page and its dialogs are laid out once and for the right size.
 +local function settleSize()
 +    local w, h = ffi.new("int[1]"), ffi.new("int[1]")
-+    if S.pixels then
-+        local pw, ph = S.outputSize()
-+        local blank = ffi.new("uint8_t[?]", pw * ph * 4)
-+        ffi.fill(blank, pw * ph * 4, 0xff)
-+        S.pixels.wayland_pixels_show(blank, pw * 4, pw, ph, 0, 0, pw, ph)
-+    else
-+        SDL.SDL_SetRenderDrawColor(S.renderer, 255, 255, 255, 255)
-+        SDL.SDL_RenderClear(S.renderer)
-+        SDL.SDL_RenderPresent(S.renderer)
-+    end
++    local pw, ph = S.outputSize()
++    local blank = ffi.new("uint8_t[?]", pw * ph * 4)
++    ffi.fill(blank, pw * ph * 4, 0xff)
++    S.pixels.wayland_pixels_show(blank, pw * 4, pw, ph, 0, 0, pw, ph)
 +    for _ = 1, 40 do
 +        SDL.SDL_PumpEvents()
 +        SDL.SDL_GetWindowSize(S.screen, w, h)
@@ -153,12 +146,11 @@ diff -ur a/base/ffi/SDL3.lua b/base/ffi/SDL3.lua
  function S.open(w, h, x, y)
      if SDL.SDL_WasInit(SDL.SDL_INIT_VIDEO) ~= 0 then
          -- already initialized
-@@ -129,12 +207,16 @@
+@@ -129,12 +200,15 @@
      SDL.SDL_EnableScreenSaver()
      SDL.SDL_SetHint("SDL_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR", "0")
  
-+    local wayland = ffi.string(SDL.SDL_GetCurrentVideoDriver()) == "wayland"
-+    local pixels = wayland and not hasGraphicsChip()
++    local wayland = ffi.string(SDL.SDL_GetCurrentVideoDriver()) == "wayland" and not hasGraphicsChip()
 +
      -- set up screen (window)
      local pos_x = tonumber(os.getenv("KOREADER_WINDOW_POS_X")) or x or SDL.SDL_WINDOWPOS_UNDEFINED
@@ -167,15 +159,15 @@ diff -ur a/base/ffi/SDL3.lua b/base/ffi/SDL3.lua
          S.win_w, S.win_h,
 -        bit.bor(full_screen and SDL.SDL_WINDOW_FULLSCREEN or 0, SDL.SDL_WINDOW_RESIZABLE, SDL.SDL_WINDOW_HIGH_PIXEL_DENSITY)
 +        bit.bor(full_screen and SDL.SDL_WINDOW_FULLSCREEN or 0, SDL.SDL_WINDOW_RESIZABLE, SDL.SDL_WINDOW_HIGH_PIXEL_DENSITY,
-+            pixels and SDL_WINDOW_EXTERNAL_GRAPHICS_CONTEXT or 0)
++            wayland and SDL_WINDOW_EXTERNAL_GRAPHICS_CONTEXT or 0)
      )
      -- For some mysterious reason, CreateWindow doesn't give a damn about the initial position, and will enforce top-left (we get an SDL_EVENT_WINDOW_MOVED), so, force its hand...
      -- What's even more curious is that we still only get a single SDL_EVENT_WINDOW_MOVED on startup, except that way it's at the requested coordinates...
-@@ -146,6 +228,14 @@
+@@ -146,6 +220,13 @@
      -- Also see <https://github.com/slouken/SDL/commit/c0f9a3d814a815ec6e2822d7fd2e8648df79f7b9>.
      S:stopTextInput()
  
-+    S.pixels = pixels and openPixels()
++    S.pixels = wayland and openPixels()
 +    if S.pixels then
 +        settleSize()
 +        S.w, S.h = S.outputSize()
@@ -183,10 +175,9 @@ diff -ur a/base/ffi/SDL3.lua b/base/ffi/SDL3.lua
 +    end
 +
      S.renderer = SDL.SDL_CreateRenderer(S.screen, nil)
-+    if wayland then settleSize() end
      local output_w = ffi.new("int[1]", 0)
      local output_h = ffi.new("int[1]", 0)
-@@ -685,8 +775,11 @@
+@@ -685,8 +766,11 @@
          -- (partially) on top of it.
          -- Handling `SDL_EVENT_WINDOW_EXPOSED` is the only way to deal with
          -- this without sending regular updates.

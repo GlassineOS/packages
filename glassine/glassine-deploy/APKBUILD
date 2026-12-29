@@ -117,10 +117,13 @@
 # glassine-shell's Settings has the page), and computers are allowed on the device; a NetworkManager
 # dispatcher script makes Wi-Fi access follow the network.
 # 0.18.1 (boot#146): glassine-bootimg status during a kernel accept no longer removes the kept old image.
+# 0.19.0 (boot#148 to #150): a boot partition with a FAT area behind our own loader, for a device without
+# UEFI (glassine-bootimg bootarea; it needs dosfstools), a recovery image in it (recovery install), and
+# HIBERNATE_PICTURE=leave for a display that keeps its picture without power.
 pkgname=glassine-deploy
-pkgver=0.18.1
-# GlassineOS/boot main (boot#131 to #146)
-_commit=93ef134036485eb5fcee346e817aa5c274344fde
+pkgver=0.19.0
+# GlassineOS/boot main (boot#131 to #150)
+_commit=93b4406f4cde68bd38b115253c141d441916e23e
 pkgrel=0
 pkgdesc="GlassineOS deployments: read-only bases, tried updates, reset, hibernation"
 url="https://github.com/GlassineOS/boot"
@@ -179,6 +182,7 @@ _bootimg() {
 	cd "$builddir"
 	install -Dm755 sbin/glassine-bootimg "$subpkgdir"/usr/sbin/glassine-bootimg
 	install -Dm644 lib/glassine-kernel.sh "$subpkgdir"/usr/lib/glassine-boot/glassine-kernel.sh
+	install -Dm644 lib/glassine-bootarea.sh "$subpkgdir"/usr/lib/glassine-boot/glassine-bootarea.sh
 	install -Dm755 lib/glassine-bootimg-pack "$subpkgdir"/usr/lib/glassine-bootimg/glassine-bootimg-pack
 	install -Dm755 lib/glassine-blocklist "$subpkgdir"/usr/lib/glassine-bootimg/glassine-blocklist
 	install -Dm755 build-boot-modules.sh "$subpkgdir"/usr/lib/glassine-bootimg/build-boot-modules.sh
@@ -189,5 +193,5 @@ _bootimg() {
 }
 
 sha512sums="
-134bde4a4048585a8339b5a7aafb23d87034a87c143b6168d15dc15267a34a9db80e14bbf95b2dffbddacff78a359699bf5c25351929c2c7c5e7fe65bebc44c0  boot-93ef134036485eb5fcee346e817aa5c274344fde.tar.gz
+f79e564cdbc6ab2cb08405b834c355fcd860c24927295dcc1ab7d6122042cd2fa96c3d3297e6f3cc477845437ef394a86ee8e903c174a06ffb30f8613cb86b64  boot-93b4406f4cde68bd38b115253c141d441916e23e.tar.gz
 "

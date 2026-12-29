@@ -6,8 +6,8 @@
 # without a controller). The device is read from /etc/glassine/epd.conf, which the
 # device's image provides.
 pkgname=glassine-epdd-controller
-pkgver=0_git20261228
-_commit=ad8a955828be6cb2c67ef3a65111763e93ecd90c
+pkgver=0_git20261229
+_commit=ede905cea94a74fd51a70244fc3ac5a4adaa5849
 pkgrel=0
 pkgdesc="GlassineOS e-ink panel daemon for a panel with its own display controller"
 url="https://github.com/GlassineOS/epd"
@@ -34,5 +34,5 @@ package() {
 }
 
 sha512sums="
-21f2859483761fe86449a53bb856c60f712d19adce003b700eac58d37d3a7c6632c118a9b7172ff450703725e086ec7919984109923528854741a66510a97d70  epd-ad8a955828be6cb2c67ef3a65111763e93ecd90c.tar.gz
+f026c901433eaa0eef51bf3b4549f1b763f9948528a010b39618fd8181510b38845e8fa53c49e78fa1806676cc18809061cee684e6da4215dfdafec36db7b93b  epd-ede905cea94a74fd51a70244fc3ac5a4adaa5849.tar.gz
 "

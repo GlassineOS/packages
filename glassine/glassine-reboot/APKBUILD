@@ -17,10 +17,11 @@
 # and /usr/sbin/halt ahead of busybox's on PATH, write it and hand on to busybox.
 # 0.5.1 (boot#122): glassine-reboot-clean other:NAME, the parent's other system once (a loader
 # request, glassine-loader-mark from glassine-deploy 0.14.2; no slot or GPT write).
+# 0.6.0 (boot#150): recovery on a board whose own loader starts it: the request goes into the loader record.
 pkgname=glassine-reboot
-pkgver=0.5.1
+pkgver=0.6.0
 # GlassineOS/boot main
-_commit=1eef6500ab2cde84f265c41c926fd2e139effb1d
+_commit=93b4406f4cde68bd38b115253c141d441916e23e
 pkgrel=0
 pkgdesc="GlassineOS reboot with a reason (recovery, bootloader) or a loader request (menu)"
 url="https://github.com/GlassineOS/boot"
@@ -45,5 +46,5 @@ package() {
 	install -Dm755 openrc/glassine-reboot-reason "$pkgdir"/etc/init.d/glassine-reboot-reason
 }
 sha512sums="
-b26526f508d92d9d53eb4e3616383c110783b26370c71ce494c4e4b187051a133a2753745ae25c22241c3d179a2c7a3ee0c21b7abd5361d058b442d2d1c71c09  boot-1eef6500ab2cde84f265c41c926fd2e139effb1d.tar.gz
+f79e564cdbc6ab2cb08405b834c355fcd860c24927295dcc1ab7d6122042cd2fa96c3d3297e6f3cc477845437ef394a86ee8e903c174a06ffb30f8613cb86b64  boot-93b4406f4cde68bd38b115253c141d441916e23e.tar.gz
 "

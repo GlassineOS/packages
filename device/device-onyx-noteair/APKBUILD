@@ -29,7 +29,7 @@
 # (with its modprobe.d file and the speaker and microphone routing).
 pkgname=device-onyx-noteair
 pkgver=4
-pkgrel=17
+pkgrel=18
 builddir="$srcdir"
 pkgdesc="Onyx Boox Note Air: system services, device data list, modem, radios and sound"
 url="https://github.com/GlassineOS/packages"
@@ -510,7 +510,7 @@ _check_bringup() {
 		printf '#!/bin/sh\ncat "$B/dmesg"\n' > "$bin/dmesg"
 		printf '#!/bin/sh\n[ -s "$B/wp.pid" ] && cat "$B/wp.pid"\n' > "$bin/pgrep"
 		printf '#!/bin/sh\nwhile [ $# -gt 0 ] && [ "$1" != -c ]; do shift; done\nexec sh -c "$2"\n' > "$bin/su"
-		printf '#!/bin/sh\necho "wpctl $* $XDG_RUNTIME_DIR" >> "$B/calls"\n[ -e "$B/wp_has_alsa" ] && echo " 45. Onyx Note Air [alsa]"\nexit 0\n' > "$bin/wpctl"
+		printf '#!/bin/sh\necho "wpctl $* $XDG_RUNTIME_DIR" >> "$B/calls"\n[ -e "$B/wp_has_alsa" ] && { echo " 45. Onyx Note Air [alsa]"; echo " Sinks:"; echo " 51. Speaker [vol: 0.30]"; echo " Sources:"; [ -e "$B/wp_no_mic" ] || echo " 37. Microphone [vol: 1.00]"; echo " Filters:"; }\nexit 0\n' > "$bin/wpctl"
 		printf '#!/bin/sh\necho "setsid $* FOO=$FOO" >> "$B/calls"\n' > "$bin/setsid"
 		chmod +x "$bin"/*
 	}
@@ -543,7 +543,7 @@ _check_bringup() {
 	(cd "$B/parts" && sha256sum -c -s "$B/parts.sha") || { echo "bringup: a partition changed"; return 1; }
 	[ "$(cat "$B/sys/class/remoteproc/remoteproc1/state")" = running ] || { echo "bringup: the ADSP not started"; return 1; }
 	[ "$(grep -c '^amixer -q -c 0 cset' "$B/calls")" = 6 ] || { echo "bringup: speaker and microphone not routed on card 0"; return 1; }
-	grep -q "^wpctl status /run/user/1000" "$B/calls" && grep -q "WirePlumber has the sound card" "$B/log" \
+	grep -q "^wpctl status /run/user/1000" "$B/calls" && grep -q "WirePlumber has the sound card and the microphone" "$B/log" \
 		&& ! grep -q '^setsid' "$B/calls" && kill -0 "$W" || { echo "bringup: WirePlumber with the card restarted"; return 1; }
 	grep -q "up: done$" "$B/log" || { echo "bringup: no done line"; return 1; }
 	# a cold boot: WiFi's module loaded fresh, nothing bound or unbound by hand
@@ -617,6 +617,12 @@ _check_bringup() {
 	s=0; while ! grep -q '^setsid' "$B/calls" && [ $s -lt 50 ]; do /bin/sleep 0.1; s=$((s + 1)); done
 	grep -q "^setsid /usr/bin/wireplumber FOO=bar$" "$B/calls" && grep -q "WirePlumber missed the sound card" "$B/log" \
 		&& ! kill -0 "$W" 2>/dev/null || { echo "bringup: WirePlumber not restarted with its environment"; cat "$B/calls"; return 1; }
+	# the same when it has the card and the speaker, but no microphone
+	_bt_tree; _bt_wp; : > "$B/log"; : > "$B/wp_has_alsa"; : > "$B/wp_no_mic"
+	bu up || { echo "bringup: up for the missing microphone"; cat "$B/log"; return 1; }
+	s=0; while ! grep -q '^setsid' "$B/calls" && [ $s -lt 50 ]; do /bin/sleep 0.1; s=$((s + 1)); done
+	grep -q "^setsid /usr/bin/wireplumber FOO=bar$" "$B/calls" && grep -q "WirePlumber missed the microphone" "$B/log" \
+		&& ! kill -0 "$W" 2>/dev/null || { echo "bringup: WirePlumber without the microphone not restarted"; cat "$B/log" "$B/calls"; return 1; }
 
 	# the breaker: modem crashes at 100, 120, 140 s -> ath10k unloaded; the crash
 	# before the watch started doesn't count
@@ -788,7 +794,7 @@ b4f3600c035d0159dfbc56f076b0f8e940fe69eef7d1dae0b6e606396533fc210ac671df88af22ea
 493d2c66d4ceda682239b7396ab487a9d7f1eb4f44408659c5d3970540576644deca1ca75935121c9dd3de507e78dc5a4959db2f1aafc25c6374488d7b11d284  hwclock.confd-shutdown
 270fdb37c3d50e4dc43810d9a04281acf986af67792a65fb015094101c409da390f2eb71e882392bb377aad04106d60fecbed85bd98efa91705f3b1d52d0e9e1  migrate.list
 c3271bae55269785c03e7ed9c56359b9faf841efb75ef94bb68f3a01f083ee8bce1c3373e86a708818c5679961babb6267fa2d764a01ed300d6da03dbdd2981f  networkmanager-wlan.conf
-5cbbc0923cf2f8009038464f4094606765a828e1a0292ffecd70d5fde3d45bdae0fd7973e632bfbdff5003e554fbd834923776e37f326d9e6a4aaff7447416af  onyx-noteair-bringup
+e932f3f773fb73bc1ad39ba774151e6f8c175adf00c9b37ce563ecfbeb96638460bf89a5977d189b06e1959578931c4e9b24348c5288906f7216e5eeae9c0a82  onyx-noteair-bringup
 4f1c77e26f7de40cf0fc665610ad8c70f042ff2930fec2ed80edd477757e6734f768816c53d8eebf2c909aa38308f06f795171765fe03dbcade074fa8d3572b1  onyx-noteair-bringup.initd
 03b41e8e1e1094c8e65fa797893ba840cd51e879833781e55cb405a2c7c90e7a97e74955ae547695e13a10ea03543abc222f0bac16e8025c8f9bac4287e96d9f  onyx-noteair-bringup.modprobe
 c82a04ed6cf8391dbbdd81c0fc5c1b3a3aec1cb87f68d4afbcf70c03f1098d29115273e3f2f409be0d3282fb6ddaeedc0918859e0fa1a20bce88e721af8daca2  onyx-noteair-tune.initd

@@ -289,12 +289,14 @@ step_sound() {
 
 # Workaround: the session's WirePlumber sometimes lists no ALSA device for a sound
 # card that appeared after it started (cause unknown; a restart finds the card).
-# Trigger: the card is there, a session WirePlumber runs, and 10 s later
-# `wpctl status`, as the session's user, still lists no [alsa] device. Then that
+# It also drops the microphone when it opens the card before step_sound has routed
+# it ("no backend DAIs enabled for MultiMedia2" in the kernel log), and doesn't try
+# again. Trigger: the card is there, a session WirePlumber runs, and 10 s later
+# `wpctl status`, as the session's user, lists no [alsa] device or no source. Then that
 # WirePlumber is stopped and started again with its own environment. Without a
 # session WirePlumber (none within 2 minutes) nothing is done.
 wireplumber_check() {
-	local p= i=0 u rd env="$RUN/wireplumber.env"
+	local p= i=0 u rd st miss env="$RUN/wireplumber.env"
 	while :; do
 		# busybox pgrep -x does not match the running WirePlumber; its command line does
 		p=$(pgrep -f '^/usr/bin/wireplumber' | head -n 1) && [ -n "$p" ] && break
@@ -304,11 +306,16 @@ wireplumber_check() {
 	sleep 10
 	u=$(stat -c %U "$PROC/$p") || return 0
 	rd=$(tr '\0' '\n' < "$PROC/$p/environ" | sed -n 's/^XDG_RUNTIME_DIR=//p')
-	if su -s /bin/sh "$u" -c "XDG_RUNTIME_DIR='$rd' wpctl status" 2>/dev/null | grep -q '\[alsa'; then
-		log "WirePlumber has the sound card"
+	st=$(su -s /bin/sh "$u" -c "XDG_RUNTIME_DIR='$rd' wpctl status" 2>/dev/null) || :
+	if ! echo "$st" | grep -q '\[alsa'; then miss="sound card"
+	# a source has its volume on its line, between "Sources:" and "Filters:"
+	elif ! echo "$st" | awk '/ Sources:/ { s = 1; next } / Filters:/ { s = 0 } s && /\[vol:/ { f = 1 } END { exit !f }'; then
+		miss=microphone
+	else
+		log "WirePlumber has the sound card and the microphone"
 		return 0
 	fi
-	log "WirePlumber missed the sound card: starting it again"
+	log "WirePlumber missed the $miss: starting it again"
 	tr '\0' '\n' < "$PROC/$p/environ" > "$env" && chmod 644 "$env"
 	kill "$p"
 	sleep 1

@@ -116,10 +116,11 @@
 # 0.18.0 (boot#144): developer access has switches, for USB and for Wi-Fi (off until somebody turns them on;
 # glassine-shell's Settings has the page), and computers are allowed on the device; a NetworkManager
 # dispatcher script makes Wi-Fi access follow the network.
+# 0.18.1 (boot#146): glassine-bootimg status during a kernel accept no longer removes the kept old image.
 pkgname=glassine-deploy
-pkgver=0.18.0
-# GlassineOS/boot main (boot#131 to #144)
-_commit=369e28c5dfefd2c8960a3d66510e9a2233fcb04c
+pkgver=0.18.1
+# GlassineOS/boot main (boot#131 to #146)
+_commit=93ef134036485eb5fcee346e817aa5c274344fde
 pkgrel=0
 pkgdesc="GlassineOS deployments: read-only bases, tried updates, reset, hibernation"
 url="https://github.com/GlassineOS/boot"
@@ -188,5 +189,5 @@ _bootimg() {
 }
 
 sha512sums="
-53e48da81fd9a3f75d6c2cd0265fcd454d880c1caf7fc1163a8be974707f034d4745aba8d7006a24dbfac3621c85a61be9a92081608995c65638b4ff87fff32a  boot-369e28c5dfefd2c8960a3d66510e9a2233fcb04c.tar.gz
+134bde4a4048585a8339b5a7aafb23d87034a87c143b6168d15dc15267a34a9db80e14bbf95b2dffbddacff78a359699bf5c25351929c2c7c5e7fe65bebc44c0  boot-93ef134036485eb5fcee346e817aa5c274344fde.tar.gz
 "

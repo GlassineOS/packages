@@ -1,18 +1,19 @@
 # Contributor: Antoine Martin (ayakael) <dev@ayakael.net>
 # Maintainer: Moritz Meißelbach <moritz@glassine.org>
-# KOReader for 32-bit ARM, the reading app of the Reader (GlassineOS/images spec 006).
+# KOReader for our e-ink devices: 32-bit ARM, the reading app of the Reader (GlassineOS/images
+# spec 006), and aarch64.
 # Alpine's recipe (community/koreader in edge, 2026.07.2-r0) and its source. Alpine
 # publishes x86_64 and aarch64 and leaves armv7 out ("Tests fail, segmentation fault"):
-# musl-32bit-types.patch fixes the cause;
-# this package is for armv7 only, so the other devices keep Alpine's own.
+# musl-32bit-types.patch fixes the cause. The other patches are for a black and white screen
+# without a keyboard, on any processor; not for x86_64, where the screen has colours.
 # Built for a Cortex-A9 with NEON (the Reader's i.MX6SL), as KOReader's own packages for
-# readers with that processor: its default, -march=native, is the build machine's, and
-# would crash there.
+# readers with that processor, and for any 64-bit ARM processor: its default, -march=native,
+# is the build machine's, and would crash on a device.
 pkgname=koreader
 pkgver=2026.07.2
-pkgrel=2
+pkgrel=3
 pkgdesc="An ebook reader application supporting PDF, DjVu, EPUB, FB2 and many more formats"
-arch="armv7"
+arch="aarch64 armv7"
 url="https://github.com/koreader/koreader/"
 license="AGPL-3.0-only"
 # SDL loads its Wayland libraries when it starts and names none: without libwayland-egl
@@ -60,7 +61,10 @@ builddir="$srcdir"/$pkgname-v$pkgver
 # has vendored copies of system libraries
 sonameprefix="$pkgname:"
 
-_cpu="-march=armv7-a -mtune=cortex-a9 -mfpu=neon -mthumb -mfloat-abi=hard"
+case "$CARCH" in
+	armv7) _cpu="-march=armv7-a -mtune=cortex-a9 -mfpu=neon -mthumb -mfloat-abi=hard" ;;
+	*) _cpu="-march=armv8-a" ;;
+esac
 
 prepare() {
 	default_prepare
@@ -109,9 +113,9 @@ package() {
 	rm -r "$ko"/spec "$ko"/resources/fonts
 	rm "$ko"/test.db "$ko"/metadata.foo.lua "$ko"/metadata.pdf.lua "$ko"/ev_replay.py
 
-	# nothing in it may need more than an ARMv7 processor
-	local bad
-	bad=$(find "$pkgdir" -type f -exec sh -c 'readelf -A "$1" 2>/dev/null | grep -q "Tag_CPU_arch: v[89]" && echo "$1"' _ {} \;)
+	# nothing in it may need more than an ARMv7 processor (64-bit files don't say)
+	local bad=
+	[ "$CARCH" != armv7 ] || bad=$(find "$pkgdir" -type f -exec sh -c 'readelf -A "$1" 2>/dev/null | grep -q "Tag_CPU_arch: v[89]" && echo "$1"' _ {} \;)
 	[ -z "$bad" ] || { error "built for a newer processor: $bad"; return 1; }
 
 	# version information

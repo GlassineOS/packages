@@ -120,10 +120,12 @@
 # 0.19.0 (boot#148 to #150): a boot partition with a FAT area behind our own loader, for a device without
 # UEFI (glassine-bootimg bootarea; it needs dosfstools), a recovery image in it (recovery install), and
 # HIBERNATE_PICTURE=leave for a display that keeps its picture without power.
+# 0.20.0 (boot#151, #152): glassine-bootimg bootarea make --splash, the start picture in that area; and
+# hibernation is no longer refused when finding the swap file's block meets a write half done.
 pkgname=glassine-deploy
-pkgver=0.19.0
-# GlassineOS/boot main (boot#131 to #150)
-_commit=93b4406f4cde68bd38b115253c141d441916e23e
+pkgver=0.20.0
+# GlassineOS/boot main (boot#131 to #152)
+_commit=084b9c8dfc0e2e59ef6e6e755a9933f54c9f0788
 pkgrel=0
 pkgdesc="GlassineOS deployments: read-only bases, tried updates, reset, hibernation"
 url="https://github.com/GlassineOS/boot"
@@ -193,5 +195,5 @@ _bootimg() {
 }
 
 sha512sums="
-f79e564cdbc6ab2cb08405b834c355fcd860c24927295dcc1ab7d6122042cd2fa96c3d3297e6f3cc477845437ef394a86ee8e903c174a06ffb30f8613cb86b64  boot-93b4406f4cde68bd38b115253c141d441916e23e.tar.gz
+73fbca66a273d82c851ae659aebf4a12e8d12580fffa644d1c36ec32539b556d51ed5ae5723b76817c30b4087336de8b695cb4b77ad56a388312fada0bac5891  boot-084b9c8dfc0e2e59ef6e6e755a9933f54c9f0788.tar.gz
 "

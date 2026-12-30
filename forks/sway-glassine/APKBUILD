@@ -8,11 +8,11 @@
 # libwlroots stay as they are: this package installs only /usr/bin/sway-glassine, the
 # binary the GlassineOS session starts. swaymsg and the rest come from Alpine's sway.
 pkgname=sway-glassine
-pkgver=1.12_git20261229
-# GlassineOS/sway glassine/1.12 (sway#30: the renderer-lost use-after-free fix; sway#31: a build without a GPU; sway#33: the CPU renderer copies instead of scaling by a pixel, and leaves out empty layers; sway#34: an app opens in one repaint; sway#35: another e-ink panel's size in mm, only whole pictures handed on; sway#36: the background to the last pixel row and column)
-_commit=2265499d804c06192c7e9d58d41d0198226518f7
+pkgver=1.12_git20261230
+# GlassineOS/sway glassine/1.12 (sway#30: the renderer-lost use-after-free fix; sway#31: a build without a GPU; sway#33: the CPU renderer copies instead of scaling by a pixel, and leaves out empty layers; sway#34: an app opens in one repaint; sway#35: another e-ink panel's size in mm, only whole pictures handed on; sway#36: the background to the last pixel row and column; sway#37: the flash and ui content hints, and scan-out only of buffers the panel daemon takes)
+_commit=06d6409d806d85f0872e49bb61739a71a9577ec8
 _wlrver=0.20.2
-pkgrel=1
+pkgrel=0
 pkgdesc="sway with the GlassineOS e-ink output backend, gestures, ink areas and the pen interface"
 url="https://github.com/GlassineOS/sway"
 arch="all"
@@ -116,6 +116,6 @@ package() {
 }
 
 sha512sums="
-7a7a234754bce729b93df19fe73bb3886c791cfe69a7ea99253522dceda868ce4212ab13c0d6079d93c1087b796f1d45360d3289003fc40cd77b80d7251615b7  sway-2265499d804c06192c7e9d58d41d0198226518f7.tar.gz
+e8c801f9b8f1b4c82a11233057dd4c25c289bf7e94dca0493bcdd0b9c31d96ec9b1e6e2cc7e42fce226a708a5b6b6278923d5f140a51db08ff4b60ed63aebcd8  sway-06d6409d806d85f0872e49bb61739a71a9577ec8.tar.gz
 e96523a2b215e7d1f36bbe5e7fa3e65d15cb87e2f0d9c304d3c2fdc81b0ac0c7202cd955635c01072b34e70f08c6c00fa2cde8c277bd73fcabdcb19f7b579a12  wlroots-0.20.2.tar.gz
 "

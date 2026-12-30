@@ -1,25 +1,29 @@
 # Contributor: Antoine Martin (ayakael) <dev@ayakael.net>
 # Maintainer: Moritz Meißelbach <moritz@glassine.org>
-# KOReader for our e-ink devices: 32-bit ARM, the reading app of the Reader (GlassineOS/images
-# spec 006), and aarch64.
+# KOReader for our devices: 32-bit ARM, the reading app of the Reader (GlassineOS/images
+# spec 006), aarch64 and, built but not published (arches/x86_64 doesn't list it), x86_64.
 # Alpine's recipe (community/koreader in edge, 2026.07.2-r0) and its source. Alpine
 # publishes x86_64 and aarch64 and leaves armv7 out ("Tests fail, segmentation fault"):
-# musl-32bit-types.patch fixes the cause. The other patches are for a black and white screen
-# without a keyboard, on any processor; not for x86_64, where the screen has colours.
+# musl-32bit-types.patch fixes the cause. The other patches are about the screen: whether it
+# is e-ink and whether it shows colour, two facts that glassine-screen.lua settles.
 # Built for a Cortex-A9 with NEON (the Reader's i.MX6SL), as KOReader's own packages for
-# readers with that processor, and for any 64-bit ARM processor: its default, -march=native,
-# is the build machine's, and would crash on a device.
+# readers with that processor, and for any 64-bit ARM or x86-64 processor: its default,
+# -march=native, is the build machine's, and would crash on a device.
 pkgname=koreader
 pkgver=2026.07.2
-pkgrel=9
+pkgrel=10
 pkgdesc="An ebook reader application supporting PDF, DjVu, EPUB, FB2 and many more formats"
-arch="aarch64 armv7"
+arch="aarch64 armv7 x86_64"
 url="https://github.com/koreader/koreader/"
 license="AGPL-3.0-only"
 # SDL loads its Wayland libraries when it starts and names none: without libwayland-egl
-# KOReader crashes before its window. Mesa is used where there is a graphics chip, whose
-# image brings it, and not needed without one: see wayland-pixels.patch.
+# KOReader crashes before its window. Mesa is used where KOReader draws with OpenGL, a screen
+# with a graphics chip that isn't e-ink, whose image brings it: see wayland-pixels.patch.
+# not with a panel daemon from before the page hints were painted fast: it may give a page
+# that KOReader announces the slow refresh
 depends="
+	!glassine-epdd<0_git20261230
+	!glassine-epdd-controller<0_git20261230
 	bash
 	libxkbcommon
 	procps-ng
@@ -46,16 +50,24 @@ makedepends="
 	perl
 	pkgconf
 	wayland-dev
+	wayland-protocols
 	wget
 	"
 source="
 	https://ayakael.net/api/packages/mirrors/generic/koreader/v$pkgver/koreader-v$pkgver.tar.gz
+	glassine-ink-v1.xml
+	glassine-screen.lua
+	wayland-pixels.c
+	wayland-pixels-copy.h
 	koreader-sh-enable-ko-multiuser.patch
 	musl-32bit-types.patch
-	reader-display.patch
-	wayland-pixels.c
 	wayland-pixels.patch
 	window-size.patch
+	menu-letters.patch
+	colour.patch
+	eink-screen.patch
+	refresh-hints.patch
+	grey8.patch
 	"
 subpackages="$pkgname-doc"
 builddir="$srcdir"/$pkgname-v$pkgver
@@ -65,11 +77,13 @@ sonameprefix="$pkgname:"
 
 case "$CARCH" in
 	armv7) _cpu="-march=armv7-a -mtune=cortex-a9 -mfpu=neon -mthumb -mfloat-abi=hard" ;;
+	x86_64) _cpu="-march=x86-64" ;;
 	*) _cpu="-march=armv8-a" ;;
 esac
 
 prepare() {
 	default_prepare
+	cp "$srcdir"/glassine-screen.lua "$builddir"/base/ffi/glassine_screen.lua
 
 	# no need to test manually set version
 	rm "$builddir"/spec/unit/version_spec.lua
@@ -82,9 +96,18 @@ build() {
 	# default target is emulator build
 	make TARGET= KODEBUG= VERBOSE= TARGET_CFLAGS="$_cpu"
 
+	wayland-scanner client-header "$srcdir"/glassine-ink-v1.xml glassine-ink-v1-client-protocol.h
+	wayland-scanner private-code "$srcdir"/glassine-ink-v1.xml glassine-ink-v1-protocol.c
+	local viewporter=/usr/share/wayland-protocols/stable/viewporter/viewporter.xml
+	wayland-scanner client-header $viewporter viewporter-client-protocol.h
+	wayland-scanner private-code $viewporter viewporter-protocol.c
+	local scale=/usr/share/wayland-protocols/staging/fractional-scale/fractional-scale-v1.xml
+	wayland-scanner client-header $scale fractional-scale-v1-client-protocol.h
+	wayland-scanner private-code $scale fractional-scale-v1-protocol.c
 	# shellcheck disable=SC2086 # several options
-	${CC:-gcc} $_cpu -O3 -Wall -Wextra -shared -fPIC -o libkoreader-wayland-pixels.so \
-		"$srcdir"/wayland-pixels.c -lwayland-client
+	${CC:-gcc} $_cpu -O3 -Wall -Wextra -shared -fPIC -I. -I"$srcdir" -o libkoreader-wayland-pixels.so \
+		"$srcdir"/wayland-pixels.c glassine-ink-v1-protocol.c \
+		viewporter-protocol.c fractional-scale-v1-protocol.c -lwayland-client
 }
 
 check() {
@@ -105,8 +128,8 @@ package() {
 	mkdir -p "$pkgdir"/usr/bin
 	ln -s ../lib/koreader/koreader.sh "$pkgdir"/usr/bin/koreader
 
-	# delete debug files
-	find "$pkgdir" -name '*.dbg' -delete
+	# delete debug files, and what patch leaves when a hunk's lines have moved
+	find "$pkgdir" \( -name '*.dbg' -o -name '*.orig' \) -delete
 
 	# nor what only the build uses: the tests and what they left, and a second copy of the
 	# fonts (KOReader reads ./fonts). 102 MB to download with them, 62 MB without
@@ -126,10 +149,17 @@ package() {
 
 sha512sums="
 e5abe05efa0d36ab3933f7838481d20c1113d9f481a82cc600b9b3786afd0c7c3a7f7f2d0d48806c3a885bdf9f66d749857aeb37c7419dc3b017d5fcc6c67844  koreader-v2026.07.2.tar.gz
+21b0d069f3e73bf6539d7be2147876a5756117c4a628c9094b316cf440e3f54caf5e5e867674728fc74b8b1b1769069901a4c767354632edad8d130340ac78b9  glassine-ink-v1.xml
+dd89e9d7089c9b148fc28d471d7e40a99268d47350edc61dab8b255cc17fbbb6f2f5eb6b428e870344892cf9352bf5a071cd193f899e238e6fbb9dad09080eb4  glassine-screen.lua
+33d234b600e1e45694c2b5d61dd281fda7a66fa341a451d9a6e2d678ccfcf50539311d7cc80575ee99e1f5e7cb40529e29e0f462a4bed734bd0e4598e32c3780  wayland-pixels.c
+737e5b6b1fa544569d7d374f7b324f845162c9da3542fc61beb2846c9a96dda9e2bf2e69e60440b867b81fb07c2542ae17fae60a7dd55ec55e037e1dd48de24a  wayland-pixels-copy.h
 e5f12aecd9ae4ff8b10a9f81dbdd60d43e3d79d54093febe7539ba4831b3327fcfd70b3b5daa70ec74881849c1907abdec8545a52ff15613a3442edc6c430df0  koreader-sh-enable-ko-multiuser.patch
 ab284af3976544fd555a946ba27964b45bb8afd540ebb545e4f8ba0026d98e92772da65c2044aa795b31f28e4ce365cb10035dea7042ee4f0d6077c602dfe143  musl-32bit-types.patch
-d4257e51ee8b22a69ac4e3249e6f564a0524651756e336d3f932bdbae3363f9e89f8241cf2520d430bcaf1014d8a0627261a0372eb74df3efefdabfae52ab58a  reader-display.patch
-d4ff4eff519a4b31f901af49402d6815202b0a114d0461460929aca998001b38e95de7f36f3b716db636412356907ab3c655cea06998fb04f51cdc5f76142e6d  wayland-pixels.c
-11b58720118c81351f29700b6b6b048f93c2897f421b31e8122eb3fe2537616fed6599044560c83e6b3974218416fdb4e3e6e2fcc739baf62d39974297bc6412  wayland-pixels.patch
+3bd3b04e8930731a39407d8cb5dc4e2cc9a6be747994c45ce3d98200f35c3c88d44cc3d86a62ee1994171e45d80d9366abae887fbed45089965e6c8bb7001900  wayland-pixels.patch
 65edaa3173fd9c39f56874fd006b2ebbd495a4966cb914120e76e8ec1af3526d2fa0669a1a74d895c3afa17ef98baf166629bc6ee13f281306d4d82579336ed3  window-size.patch
+20e3be8cb9492c97cd31e3ecb3872550a519213bde14a26d590670ed16d7c348da5c15726e2f693772863fda3614e968562c8ebddd3e991ea2c904a2e7c0bdf2  menu-letters.patch
+bc7d4877375725fb71338cf06892a233d50c32478a599232c72335a728d423e611da74c1943ac6b9cb6d2fda58fab22a71693b6726195e2b6246862f848a1102  colour.patch
+19c7626660df172f43ce49fde51097d97772717ce753d061047f62718509ea10556859c2d5b81d7b48ef8fa2d3e66693cb0c0a7e51ed5cf2a05ae8326262c4ad  eink-screen.patch
+5ed381b67c65936a5e5acda7817d2ceb85a06f4826d757e42bddf2d31908f31ac050b08b0e32523bef827c37d5ef04826143a1642cf2e7e15afadc6294cc3f15  refresh-hints.patch
+5e8cb050cb60c676cf14277695707f8a112ff76ad930fe85d828b5f2865f3b326c8df4d1c6028a72103e1fb657c1109746af72a52b0817aae4657afd2133dca6  grey8.patch
 "

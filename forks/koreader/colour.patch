@@ -1,0 +1,42 @@
+Colour is a fact of its own (glassine-screen.lua), not "black and white" for every screen: on a
+screen without it KOReader is told so (as its own EMULATE_BW_SCREEN does), and a colour
+setting saved earlier doesn't bring it back. With colour, as upstream.
+
+diff --git a/base/ffi/framebuffer_SDL3.lua b/base/ffi/framebuffer_SDL3.lua
+index 79dd38f..c7f51d4 100644
+--- a/base/ffi/framebuffer_SDL3.lua
++++ b/base/ffi/framebuffer_SDL3.lua
+@@ -18,7 +18,7 @@ function framebuffer:init()
+     else
+         self.bb = BB.new(600, 800)
+     end
+-    if (os.getenv("EMULATE_BW_SCREEN") or "") ~= "" then
++    if not require("ffi/glassine_screen").color then
+         self.device.hasColorScreen = function() return false end
+         self.isColorEnabled = function() return false end
+     end
+diff --git a/frontend/device/sdl/device.lua b/frontend/device/sdl/device.lua
+index 0945d81..e94749e 100644
+--- a/frontend/device/sdl/device.lua
++++ b/frontend/device/sdl/device.lua
+@@ -7,6 +7,7 @@ local UIManager
+ local SDL = require("ffi/SDL3")
+ local ffi = require("ffi")
+ local logger = require("logger")
++local glassine = require("ffi/glassine_screen")
+ local time = require("ui/time")
+ local util = require("util")
+ 
+@@ -371,6 +372,12 @@ function Device:init()
+     end
+ 
+     Generic.init(self)
++
++    -- Generic.init set isColorEnabled from the settings: a color_rendering saved there must
++    -- not bring colour back.
++    if not glassine.color then
++        self.screen.isColorEnabled = no
++    end
+ end
+ 
+ function Device:setDateTime(year, month, day, hour, min, sec)

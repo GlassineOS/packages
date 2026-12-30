@@ -124,8 +124,8 @@ package() {
 	mkdir -p "$pkgdir"/usr/bin
 	ln -s ../lib/koreader/koreader.sh "$pkgdir"/usr/bin/koreader
 
-	# delete debug files
-	find "$pkgdir" -name '*.dbg' -delete
+	# delete debug files, and what patch leaves when a hunk's lines have moved
+	find "$pkgdir" \( -name '*.dbg' -o -name '*.orig' \) -delete
 
 	# nor what only the build uses: the tests and what they left, and a second copy of the
 	# fonts (KOReader reads ./fonts). 102 MB to download with them, 62 MB without

@@ -10,6 +10,7 @@
 --   KOREADER_OPENGL  draw with OpenGL, not through  auto: not on e-ink, elsewhere if there is a
 --                    shared memory                  graphics chip
 --   KOREADER_GREY8   draw in 1 byte a pixel         auto: on e-ink without colour; never with colour
+--                                                   or OpenGL
 --
 -- EMULATE_BW_SCREEN set by hand, KOReader's own, turns colour off too.
 
@@ -62,6 +63,6 @@ M.eink = pick("KOREADER_EINK", epd ~= nil)
 M.color = pick("KOREADER_COLOR", not M.eink or (epd ~= nil and epd.panel_color == "yes"))
 if (os.getenv("EMULATE_BW_SCREEN") or "") ~= "" then M.color = false end
 M.opengl = pick("KOREADER_OPENGL", not M.eink and hasRenderNode())
-M.grey8 = not M.color and pick("KOREADER_GREY8", M.eink)
+M.grey8 = not M.color and not M.opengl and pick("KOREADER_GREY8", M.eink)
 
 return M

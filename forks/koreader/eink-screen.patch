@@ -3,7 +3,8 @@ refresh rate to the menu, software dithering where the screen is drawn in 8 bit,
 rate, a longer time without input while a dialog appears, and no inertial scrolling.
 
 Also on e-ink: a full refresh every 30 pages rather than 6, and no flashes for menus and
-dialogs, unless the person set either of the two in KOReader.
+dialogs, unless the person set either of the two in KOReader. The menu has 30 among its
+presets, so that the default shows as chosen.
 
 diff --git a/frontend/device/sdl/device.lua b/frontend/device/sdl/device.lua
 index e94749e..948043f 100644
@@ -82,3 +83,17 @@ index 5e97b91..742e915 100644
              mode = "ui"
              logger.dbg("_refresh: downgraded regional partial refresh to", mode)
          end
+--- a/frontend/ui/elements/refresh_menu_table.lua
++++ b/frontend/ui/elements/refresh_menu_table.lua
+@@ -70,6 +70,11 @@
+             callback = function() UIManager:broadcastEvent(Event:new("SetBothRefreshRates", 6)) end,
+         },
+         {
++            text = _("Every 30 pages"),
++            checked_func = function() return refreshChecked(30, 30) end,
++            callback = function() UIManager:broadcastEvent(Event:new("SetBothRefreshRates", 30)) end,
++        },
++        {
+             text_func = function()
+                 return T(_("Custom 1: %1:%2 pages"), custom("refresh_rate_1"))
+             end,

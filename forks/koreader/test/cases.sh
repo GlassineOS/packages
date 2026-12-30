@@ -24,7 +24,9 @@ printf '# a comment\nKOREADER_EINK=1\nKOREADER_COLOR=1 # here\nKOREADER_OPENGL=1
 check none "eink=true color=true opengl=true grey8=false"
 check none "eink=false color=false opengl=true grey8=false" KOREADER_EINK=0 KOREADER_COLOR=0
 check grey "eink=true color=true opengl=false grey8=false" KOREADER_OPENGL=0
-check grey "eink=true color=false opengl=true grey8=true" EMULATE_BW_SCREEN=1
+check grey "eink=true color=false opengl=true grey8=false" EMULATE_BW_SCREEN=1
+rm /etc/glassine/koreader.conf; : > /etc/glassine/koreader.conf
+check grey "eink=true color=false opengl=true grey8=false" KOREADER_OPENGL=1 KOREADER_GREY8=1
 [ ! -e /tmp/ran ] || echo "FAIL settings: koreader.conf was run" >> /out/settings.txt
 rm /etc/glassine/koreader.conf
 

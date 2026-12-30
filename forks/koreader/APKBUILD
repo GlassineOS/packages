@@ -19,7 +19,11 @@ license="AGPL-3.0-only"
 # SDL loads its Wayland libraries when it starts and names none: without libwayland-egl
 # KOReader crashes before its window. Mesa is used where KOReader draws with OpenGL, a screen
 # with a graphics chip that isn't e-ink, whose image brings it: see wayland-pixels.patch.
+# not with a panel daemon from before the page hints were painted fast: it may give a page
+# that KOReader announces the slow refresh
 depends="
+	!glassine-epdd<0_git20261230
+	!glassine-epdd-controller<0_git20261230
 	bash
 	libxkbcommon
 	procps-ng

@@ -18,10 +18,21 @@ python3 /test/books.py /books
 
 export XDG_RUNTIME_DIR=/tmp/run WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
 mkdir -m 700 $XDG_RUNTIME_DIR
-printf 'output HEADLESS-1 mode 1404x1872 scale 1\ndefault_border none\n' > sway.conf
 compositor=sway-glassine
 [ ! -x /usr/local/bin/sway-test ] || compositor=sway-test
-$compositor -c sway.conf > /out/sway.log 2>&1 &
+if [ -z "${SCALE:-}" ]; then
+	printf 'output HEADLESS-1 mode 1404x1872 scale 1\ndefault_border none\n' > sway.conf
+	$compositor -c sway.conf > /out/sway.log 2>&1 &
+else
+	# damage.sh: sway's output to the panel daemon, and its test sink in the daemon's place
+	apk add -q sway    # swaymsg
+	gcc -O2 -Wall -I/sway/sway -o /usr/local/bin/sink /sway/test/glassine-epd-sink.c -lm
+	sink -s $XDG_RUNTIME_DIR/epd.sock > /out/sink.log 2>&1 &
+	sleep 0.3
+	printf 'output EPD-1 scale %s\noutput HEADLESS-1 disable\ndefault_border none\n' "$SCALE" > sway.conf
+	GLASSINE_HANDWRITING_SERVICE= GLASSINE_EPD=1 GLASSINE_EPD_SOCK=$XDG_RUNTIME_DIR/epd.sock GLASSINE_EPD_SIZE=1404x1872 \
+		$compositor -c sway.conf > /out/sway.log 2>&1 &
+fi
 i=0
 until ls $XDG_RUNTIME_DIR/wayland-?.lock >/dev/null 2>&1; do i=$((i + 1)); [ $i -lt 100 ]; sleep 0.1; done
 WAYLAND_DISPLAY=$(basename $XDG_RUNTIME_DIR/wayland-? ); export WAYLAND_DISPLAY
@@ -78,5 +89,9 @@ stop() {
 	sleep 1
 }
 
-. /test/cases.sh
-sh /test/report.sh /out | tee /out/report.txt
+if [ -n "${SCALE:-}" ]; then
+	. /test/damage.sh
+else
+	. /test/cases.sh
+	sh /test/report.sh /out | tee /out/report.txt
+fi

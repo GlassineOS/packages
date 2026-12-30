@@ -3,10 +3,10 @@ scroll. It says so to the panel before each commit (wayland-pixels.c, glassine-i
 where OpenGL draws on e-ink. Without that protocol, and outside e-ink, nothing is sent.
 
 diff --git a/base/ffi/SDL3.lua b/base/ffi/SDL3.lua
-index c560001..2583861 100644
+index 3838b6a..c12a7c4 100644
 --- a/base/ffi/SDL3.lua
 +++ b/base/ffi/SDL3.lua
-@@ -108,6 +108,11 @@ local function openPixels()
+@@ -110,6 +110,11 @@ local function openPixels()
      return lib, bit.band(can, 1) ~= 0, bit.band(can, 2) ~= 0
  end
  
@@ -15,10 +15,10 @@ index c560001..2583861 100644
 +    if S.hints then S.hints.wayland_pixels_hint(content) end
 +end
 +
- -- The size of the drawing in real pixels, nil if unknown.
- function S.outputSize()
-     local w, h = ffi.new("int[1]"), ffi.new("int[1]")
-@@ -227,6 +232,12 @@ function S.open(w, h, x, y)
+ -- The page, w x h pixels, over the whole window: its changed part, and what that is.
+ function S.showPixels(data, stride, w, h, x, y, rw, rh, format, content)
+     local win_w, win_h = ffi.new("int[1]"), ffi.new("int[1]")
+@@ -244,6 +249,12 @@ function S.open(w, h, x, y)
      end
  
      S.renderer = SDL.SDL_CreateRenderer(S.screen, nil)
@@ -32,7 +32,7 @@ index c560001..2583861 100644
      local output_h = ffi.new("int[1]", 0)
      if SDL.SDL_GetCurrentRenderOutputSize(S.renderer, output_w, output_h) and tonumber(output_w[0]) ~= w then
 diff --git a/base/ffi/framebuffer_SDL3.lua b/base/ffi/framebuffer_SDL3.lua
-index 4833b1c..e183101 100644
+index c7f51d4..4252c65 100644
 --- a/base/ffi/framebuffer_SDL3.lua
 +++ b/base/ffi/framebuffer_SDL3.lua
 @@ -3,6 +3,9 @@ local SDL = require("ffi/SDL3")
@@ -73,9 +73,9 @@ index 4833b1c..e183101 100644
      local px, py, pw, ph = bb:getPhysicalRect(x, y, w, h)
  
      if SDL.pixels and not bb_emu then
-         SDL.pixels.wayland_pixels_show(ffi.cast("const uint8_t *", bb.data), tonumber(bb.stride), bb.w, bb.h,
--                                       px, py, pw, ph, 0, 0)
-+                                       px, py, pw, ph, 0, content)
+         SDL.showPixels(ffi.cast("const uint8_t *", bb.data), tonumber(bb.stride), bb.w, bb.h,
+-                       px, py, pw, ph, 0, 0)
++                       px, py, pw, ph, 0, content)
          return
      end
  

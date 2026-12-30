@@ -46,6 +46,7 @@ makedepends="
 	perl
 	pkgconf
 	wayland-dev
+	wayland-protocols
 	wget
 	"
 source="
@@ -93,9 +94,16 @@ build() {
 
 	wayland-scanner client-header "$srcdir"/glassine-ink-v1.xml glassine-ink-v1-client-protocol.h
 	wayland-scanner private-code "$srcdir"/glassine-ink-v1.xml glassine-ink-v1-protocol.c
+	local viewporter=/usr/share/wayland-protocols/stable/viewporter/viewporter.xml
+	wayland-scanner client-header $viewporter viewporter-client-protocol.h
+	wayland-scanner private-code $viewporter viewporter-protocol.c
+	local scale=/usr/share/wayland-protocols/staging/fractional-scale/fractional-scale-v1.xml
+	wayland-scanner client-header $scale fractional-scale-v1-client-protocol.h
+	wayland-scanner private-code $scale fractional-scale-v1-protocol.c
 	# shellcheck disable=SC2086 # several options
 	${CC:-gcc} $_cpu -O3 -Wall -Wextra -shared -fPIC -I. -I"$srcdir" -o libkoreader-wayland-pixels.so \
-		"$srcdir"/wayland-pixels.c glassine-ink-v1-protocol.c -lwayland-client
+		"$srcdir"/wayland-pixels.c glassine-ink-v1-protocol.c \
+		viewporter-protocol.c fractional-scale-v1-protocol.c -lwayland-client
 }
 
 check() {
@@ -139,15 +147,15 @@ sha512sums="
 e5abe05efa0d36ab3933f7838481d20c1113d9f481a82cc600b9b3786afd0c7c3a7f7f2d0d48806c3a885bdf9f66d749857aeb37c7419dc3b017d5fcc6c67844  koreader-v2026.07.2.tar.gz
 21b0d069f3e73bf6539d7be2147876a5756117c4a628c9094b316cf440e3f54caf5e5e867674728fc74b8b1b1769069901a4c767354632edad8d130340ac78b9  glassine-ink-v1.xml
 dd89e9d7089c9b148fc28d471d7e40a99268d47350edc61dab8b255cc17fbbb6f2f5eb6b428e870344892cf9352bf5a071cd193f899e238e6fbb9dad09080eb4  glassine-screen.lua
-65e22c4d23217589762662a0ddf5411af2196e310a63068d63acf713addd177d6f64fcd6801815f51cbb8c550b12404fff66980e17f90541beb525919ac91ce9  wayland-pixels.c
+33d234b600e1e45694c2b5d61dd281fda7a66fa341a451d9a6e2d678ccfcf50539311d7cc80575ee99e1f5e7cb40529e29e0f462a4bed734bd0e4598e32c3780  wayland-pixels.c
 737e5b6b1fa544569d7d374f7b324f845162c9da3542fc61beb2846c9a96dda9e2bf2e69e60440b867b81fb07c2542ae17fae60a7dd55ec55e037e1dd48de24a  wayland-pixels-copy.h
 e5f12aecd9ae4ff8b10a9f81dbdd60d43e3d79d54093febe7539ba4831b3327fcfd70b3b5daa70ec74881849c1907abdec8545a52ff15613a3442edc6c430df0  koreader-sh-enable-ko-multiuser.patch
 ab284af3976544fd555a946ba27964b45bb8afd540ebb545e4f8ba0026d98e92772da65c2044aa795b31f28e4ce365cb10035dea7042ee4f0d6077c602dfe143  musl-32bit-types.patch
-c87614759dcb0a6bbb8a2c7b817433fcdd7d8dd18eed80d92feb9d2529b7a0c1999b013d022e672bf48af67e8e0f14ac5ca3f63f4f24bb41d51e1846b7592a9b  wayland-pixels.patch
+3bd3b04e8930731a39407d8cb5dc4e2cc9a6be747994c45ce3d98200f35c3c88d44cc3d86a62ee1994171e45d80d9366abae887fbed45089965e6c8bb7001900  wayland-pixels.patch
 65edaa3173fd9c39f56874fd006b2ebbd495a4966cb914120e76e8ec1af3526d2fa0669a1a74d895c3afa17ef98baf166629bc6ee13f281306d4d82579336ed3  window-size.patch
 20e3be8cb9492c97cd31e3ecb3872550a519213bde14a26d590670ed16d7c348da5c15726e2f693772863fda3614e968562c8ebddd3e991ea2c904a2e7c0bdf2  menu-letters.patch
-49fcfe758120949799089e730aec07b439053d0812d7671f6b10200c2ae5dd567367e1dc42d60165c25481f86a65f358f18b7cc36b958af2a2816f789f0afc9f  colour.patch
+bc7d4877375725fb71338cf06892a233d50c32478a599232c72335a728d423e611da74c1943ac6b9cb6d2fda58fab22a71693b6726195e2b6246862f848a1102  colour.patch
 19c7626660df172f43ce49fde51097d97772717ce753d061047f62718509ea10556859c2d5b81d7b48ef8fa2d3e66693cb0c0a7e51ed5cf2a05ae8326262c4ad  eink-screen.patch
-c43be096c297edc7d196bf4f0ad5de17ff43d26cda4b9862675591b8ddab22f4ab317758be277b854604412ea9c46506948408152245c59aab85f219d492ee48  refresh-hints.patch
-beb7280ef1f3ab0313fe260e58035782754f755931d4c6f15249be6f8817b3ea92f4b4bff0fe33ff0c146a2ca4f58ad07dacf85c29fe3549b114ea8a018efba2  grey8.patch
+5ed381b67c65936a5e5acda7817d2ceb85a06f4826d757e42bddf2d31908f31ac050b08b0e32523bef827c37d5ef04826143a1642cf2e7e15afadc6294cc3f15  refresh-hints.patch
+5e8cb050cb60c676cf14277695707f8a112ff76ad930fe85d828b5f2865f3b326c8df4d1c6028a72103e1fb657c1109746af72a52b0817aae4657afd2133dca6  grey8.patch
 "

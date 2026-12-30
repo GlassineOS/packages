@@ -1,7 +1,8 @@
 On Wayland with an e-ink screen, or without a graphics chip, KOReader's page goes to the window
 through shared memory (wayland-pixels.c) instead of OpenGL. On e-ink only the part that
-changed is copied and damaged. (SDL 3 still damages the whole window at each of its frame
-callbacks, and the next commit carries that: the compositor often gets the whole window.) Without a
+changed is copied and damaged. The page is a subsurface over SDL's surface: SDL 3 damages the
+whole of its surface at each of its frame callbacks, and on one surface that goes out with the
+next page. Without a
 graphics chip, OpenGL takes seconds for a page: on the Reader (i.MX6SL, 792 MHz, 2026-12-27)
 a page turn went from 2.3 s to 0.4 s, the start from 4 s to 1.2 s to the window, memory from
 159 MB to 80 MB.
@@ -13,15 +14,15 @@ Elsewhere KOReader draws as upstream. KOREADER_OPENGL=1 or 0 chooses by hand (1 
 glassine-screen.lua has this and the other settings.
 
 diff --git a/base/ffi/SDL3.lua b/base/ffi/SDL3.lua
-index 03d0bb4..46b416c 100644
+index 03d0bb4..857ac62 100644
 --- a/base/ffi/SDL3.lua
 +++ b/base/ffi/SDL3.lua
-@@ -79,6 +79,68 @@ local function openGameController()
+@@ -79,6 +79,85 @@ local function openGameController()
  end
  
  -- initialization for both input and eink output
 +-- On Wayland with an e-ink screen or without a graphics chip, the page goes to the window
-+-- through shared memory (wayland-pixels.c), with the part that changed. SDL would draw it with
++-- through shared memory (wayland-pixels.c), on a subsurface, with the part that changed. SDL would draw it with
 +-- OpenGL: the whole window each time, and seconds of work without a graphics chip.
 +ffi.cdef[[
 +uint32_t SDL_GetWindowProperties(SDL_Window *);
@@ -30,9 +31,10 @@ index 03d0bb4..46b416c 100644
 +void SDL_FlushEvent(uint32_t);
 +void SDL_PumpEvents(void);
 +void SDL_Delay(uint32_t);
-+int wayland_pixels_open(void *, void *, int);
-+int wayland_pixels_show(const uint8_t *, int, int, int, int, int, int, int, int, int);
++int wayland_pixels_open(void *, void *, void *, int);
++int wayland_pixels_show(const uint8_t *, int, int, int, int, int, int, int, int, int, int, int);
 +void wayland_pixels_hint(int);
++int wayland_pixels_scale(void);
 +void wayland_pixels_close(void);
 +]]
 +local screen = require("ffi/glassine_screen")
@@ -45,13 +47,29 @@ index 03d0bb4..46b416c 100644
 +    local props = SDL.SDL_GetWindowProperties(S.screen)
 +    local can = lib.wayland_pixels_open(SDL.SDL_GetPointerProperty(props, "SDL.window.wayland.display", nil),
 +                                        SDL.SDL_GetPointerProperty(props, "SDL.window.wayland.surface", nil),
++                                        SDL.SDL_GetPointerProperty(props, "SDL.window.wayland.viewport", nil),
 +                                        screen.eink and 1 or 0)
 +    return lib, bit.band(can, 1) ~= 0, bit.band(can, 2) ~= 0
++end
++
++-- The page, w x h pixels, over the whole window: its changed part, and what that is.
++function S.showPixels(data, stride, w, h, x, y, rw, rh, format, content)
++    local win_w, win_h = ffi.new("int[1]"), ffi.new("int[1]")
++    SDL.SDL_GetWindowSize(S.screen, win_w, win_h)
++    S.pixels.wayland_pixels_show(data, stride, w, h, win_w[0], win_h[0], x, y, rw, rh, format, content)
 +end
 +
 +-- The size of the drawing in real pixels, nil if unknown.
 +function S.outputSize()
 +    local w, h = ffi.new("int[1]"), ffi.new("int[1]")
++    if S.pixels then
++        -- SDL is told nothing of a new fractional scale: its surface is hidden under the page
++        S.scale = S.pixels.wayland_pixels_scale()
++        if S.scale > 0 then
++            SDL.SDL_GetWindowSize(S.screen, w, h)
++            return math.floor((w[0] * S.scale + 60) / 120), math.floor((h[0] * S.scale + 60) / 120)
++        end
++    end
 +    local ok
 +    if S.pixels then
 +        ok = SDL.SDL_GetWindowSizeInPixels(S.screen, w, h)
@@ -68,7 +86,7 @@ index 03d0bb4..46b416c 100644
 +    local pw, ph = S.outputSize()
 +    local blank = ffi.new("uint8_t[?]", pw * ph * 4)
 +    ffi.fill(blank, pw * ph * 4, 0xff)
-+    S.pixels.wayland_pixels_show(blank, pw * 4, pw, ph, 0, 0, pw, ph, 0, 0)
++    S.showPixels(blank, pw * 4, pw, ph, 0, 0, pw, ph, 0, 0)
 +    for _ = 1, 40 do
 +        SDL.SDL_PumpEvents()
 +        SDL.SDL_GetWindowSize(S.screen, w, h)
@@ -85,7 +103,7 @@ index 03d0bb4..46b416c 100644
  function S.open(w, h, x, y)
      if SDL.SDL_WasInit(SDL.SDL_INIT_VIDEO) ~= 0 then
          -- already initialized
-@@ -129,6 +191,10 @@ function S.open(w, h, x, y)
+@@ -129,6 +208,10 @@ function S.open(w, h, x, y)
      SDL.SDL_EnableScreenSaver()
      SDL.SDL_SetHint("SDL_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR", "0")
  
@@ -96,7 +114,7 @@ index 03d0bb4..46b416c 100644
      -- set up screen (window)
      local pos_x = tonumber(os.getenv("KOREADER_WINDOW_POS_X")) or x or SDL.SDL_WINDOWPOS_UNDEFINED
      local pos_y = tonumber(os.getenv("KOREADER_WINDOW_POS_Y")) or y or SDL.SDL_WINDOWPOS_UNDEFINED
-@@ -146,6 +212,16 @@ function S.open(w, h, x, y)
+@@ -146,6 +229,16 @@ function S.open(w, h, x, y)
      -- Also see <https://github.com/slouken/SDL/commit/c0f9a3d814a815ec6e2822d7fd2e8648df79f7b9>.
      S:stopTextInput()
  
@@ -113,7 +131,26 @@ index 03d0bb4..46b416c 100644
      S.renderer = SDL.SDL_CreateRenderer(S.screen, nil)
      local output_w = ffi.new("int[1]", 0)
      local output_h = ffi.new("int[1]", 0)
-@@ -685,8 +761,11 @@ function S.waitForEvent(sec, usec)
+@@ -525,6 +618,18 @@ function S.waitForEvent(sec, usec)
+     -- Reset the queue
+     inputQueue = {}
+ 
++    -- A new scale that leaves the window's size in units alone brings no event of SDL's.
++    if S.pixels and S.pixels.wayland_pixels_scale() ~= S.scale then
++        local w, h = S.outputSize()
++        if w ~= S.w or h ~= S.h then
++            local win_w, win_h = ffi.new("int[1]"), ffi.new("int[1]")
++            SDL.SDL_GetWindowSize(S.screen, win_w, win_h)
++            event.window.data1, event.window.data2 = win_w[0], win_h[0]
++            genEmuEvent(C.EV_SDL, SDL.SDL_EVENT_WINDOW_RESIZED, event.window)
++            return true, inputQueue
++        end
++    end
++
+     -- Wait for event
+     if not SDL.SDL_WaitEventTimeout(event, timeout) then
+         -- ETIME
+@@ -685,8 +790,11 @@ function S.waitForEvent(sec, usec)
          -- (partially) on top of it.
          -- Handling `SDL_EVENT_WINDOW_EXPOSED` is the only way to deal with
          -- this without sending regular updates.
@@ -128,7 +165,7 @@ index 03d0bb4..46b416c 100644
               or event.type == SDL.SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED
               or event.type == SDL.SDL_EVENT_WINDOW_MOVED) then
 diff --git a/base/ffi/framebuffer_SDL3.lua b/base/ffi/framebuffer_SDL3.lua
-index 73b517b..a40c9f5 100644
+index 73b517b..e91a9b5 100644
 --- a/base/ffi/framebuffer_SDL3.lua
 +++ b/base/ffi/framebuffer_SDL3.lua
 @@ -37,14 +37,15 @@ function framebuffer:resize(w, h)
@@ -164,8 +201,8 @@ index 73b517b..a40c9f5 100644
      local px, py, pw, ph = bb:getPhysicalRect(x, y, w, h)
  
 +    if SDL.pixels and not bb_emu then
-+        SDL.pixels.wayland_pixels_show(ffi.cast("const uint8_t *", bb.data), tonumber(bb.stride), bb.w, bb.h,
-+                                       px, py, pw, ph, 0, 0)
++        SDL.showPixels(ffi.cast("const uint8_t *", bb.data), tonumber(bb.stride), bb.w, bb.h,
++                       px, py, pw, ph, 0, 0)
 +        return
 +    end
 +

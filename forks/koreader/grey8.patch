@@ -2,7 +2,7 @@ On a screen without colour KOReader draws in 1 byte a pixel instead of 4, and wa
 spreads the grey out while it copies the part that changed. Not with OpenGL, which keeps 4.
 
 diff --git a/base/ffi/framebuffer_SDL3.lua b/base/ffi/framebuffer_SDL3.lua
-index e183101..05c0673 100644
+index 4252c65..d75efbe 100644
 --- a/base/ffi/framebuffer_SDL3.lua
 +++ b/base/ffi/framebuffer_SDL3.lua
 @@ -17,6 +17,11 @@ function framebuffer:init()
@@ -29,9 +29,9 @@ index e183101..05c0673 100644
 @@ -114,7 +119,7 @@ function framebuffer:_render(bb, x, y, w, h, content)
  
      if SDL.pixels and not bb_emu then
-         SDL.pixels.wayland_pixels_show(ffi.cast("const uint8_t *", bb.data), tonumber(bb.stride), bb.w, bb.h,
--                                       px, py, pw, ph, 0, content)
-+                                       px, py, pw, ph, self.fb_bpp == 8 and 1 or 0, content)
+         SDL.showPixels(ffi.cast("const uint8_t *", bb.data), tonumber(bb.stride), bb.w, bb.h,
+-                       px, py, pw, ph, 0, content)
++                       px, py, pw, ph, self.fb_bpp == 8 and 1 or 0, content)
          return
      end
  

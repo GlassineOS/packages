@@ -3,7 +3,7 @@ screen without it KOReader is told so (as its own EMULATE_BW_SCREEN does), and a
 setting saved earlier doesn't bring it back. With colour, as upstream.
 
 diff --git a/base/ffi/framebuffer_SDL3.lua b/base/ffi/framebuffer_SDL3.lua
-index b5b2a51..4833b1c 100644
+index 79dd38f..c7f51d4 100644
 --- a/base/ffi/framebuffer_SDL3.lua
 +++ b/base/ffi/framebuffer_SDL3.lua
 @@ -18,7 +18,7 @@ function framebuffer:init()

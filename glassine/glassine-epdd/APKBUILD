@@ -5,9 +5,9 @@
 # /etc/glassine/epd.conf, which the device package provides, with the waveform path in
 # it. No waveform is in any package: the device's own is read at run time.
 pkgname=glassine-epdd
-pkgver=0_git20261226
-# GlassineOS/epd main
-_commit=56c05a86934754a0b819bbcff67e9266e88ed5ab
+pkgver=0_git20261230
+# GlassineOS/epd, branch panel-mode (epd#83, epd#84: one daemon, a back end per kind of panel)
+_commit=91832d3f9a1c9796cabe61eab1127eba6ca0f32a
 pkgrel=0
 pkgdesc="GlassineOS e-ink panel daemon (recovery, static) and boot splash"
 url="https://github.com/GlassineOS/epd"
@@ -15,12 +15,6 @@ arch="aarch64"
 license="GPL-2.0-or-later"
 makedepends="
 	libdrm-dev
-	libx11-dev
-	libxcomposite-dev
-	libxdamage-dev
-	libxext-dev
-	libxfixes-dev
-	libxi-dev
 	linux-headers
 	mesa-dev
 	python3
@@ -50,5 +44,5 @@ desktop() {
 }
 
 sha512sums="
-c590059e4ee0deb5606d80e5c058e5e2bdbf01a84d5a13729a9354e0ca4ba719313fedbbe94154b4ff2da1317bf7787da2b6792ca447dfe224bd322f98110681  epd-56c05a86934754a0b819bbcff67e9266e88ed5ab.tar.gz
+f38d1d2d1c6ac36423b14cb43662b33c3145fa1458d51de5b2c251abdf3d9969730e32e801a40155b48b6858ae5c21838ba54a370c6e47e91423bb649972ea02  epd-91832d3f9a1c9796cabe61eab1127eba6ca0f32a.tar.gz
 "

@@ -1,0 +1,18 @@
+KOReader takes every desktop for one with a keyboard and puts its letters beside a menu's
+entries. An e-ink reader has none. On other screens nothing changes.
+
+diff --git a/frontend/ui/widget/menu.lua b/frontend/ui/widget/menu.lua
+index e3e426c..ace9c35 100644
+--- a/frontend/ui/widget/menu.lua
++++ b/frontend/ui/widget/menu.lua
+@@ -601,7 +601,9 @@ local Menu = FocusManager:extend{
+         "A", "S", "D", "F", "G", "H", "J", "K", "L", "Del",
+         "Z", "X", "C", "V", "B", "N", "M", ".", "Sym",
+     },
+-    is_enable_shortcut = Device:hasKeyboard(),
++    -- no letters beside the entries on e-ink: a reader has no keyboard, though KOReader takes
++    -- every desktop to have one
++    is_enable_shortcut = Device:hasKeyboard() and not require("ffi/glassine_screen").eink,
+ 
+     item_dimen = nil,
+     page = 1,

@@ -1,0 +1,84 @@
+KOReader takes a desktop's screen for an LCD. On e-ink it is told otherwise, which brings the
+refresh rate to the menu, software dithering where the screen is drawn in 8 bit, a lower panning
+rate, a longer time without input while a dialog appears, and no inertial scrolling.
+
+Also on e-ink: a full refresh every 30 pages rather than 6, and no flashes for menus and
+dialogs, unless the person set either of the two in KOReader.
+
+diff --git a/frontend/device/sdl/device.lua b/frontend/device/sdl/device.lua
+index e94749e..948043f 100644
+--- a/frontend/device/sdl/device.lua
++++ b/frontend/device/sdl/device.lua
+@@ -136,6 +136,7 @@ end
+ local Desktop = Device:extend{
+     model = SDL.getPlatform(),
+     isDesktop = yes,
++    hasEinkScreen = glassine.eink and yes or no,
+     canRestart = notOSX,
+     hasExitOptions = notOSX,
+ }
+diff --git a/frontend/ui/elements/screen_eink_opt_menu_table.lua b/frontend/ui/elements/screen_eink_opt_menu_table.lua
+index 115ba35..639634a 100644
+--- a/frontend/ui/elements/screen_eink_opt_menu_table.lua
++++ b/frontend/ui/elements/screen_eink_opt_menu_table.lua
+@@ -3,6 +3,7 @@ local UIManager = require("ui/uimanager")
+ local _ = require("gettext")
+ local T = require("ffi/util").template
+ local Screen = Device.screen
++local eink = require("ffi/glassine_screen").eink
+ 
+ local eink_settings_table = {
+     text = _("E-ink settings"),
+@@ -19,9 +20,17 @@ local eink_settings_table = {
+         dofile("frontend/ui/elements/flash_keyboard.lua"),
+         {
+             text = _("Avoid mandatory black flashes in UI"),
+-            checked_func = function() return G_reader_settings:isTrue("avoid_flashing_ui") end,
++            checked_func = function()
++                -- on e-ink, unset is on
++                if eink then return G_reader_settings:nilOrTrue("avoid_flashing_ui") end
++                return G_reader_settings:isTrue("avoid_flashing_ui")
++            end,
+             callback = function()
+-                G_reader_settings:flipNilOrFalse("avoid_flashing_ui")
++                if eink then
++                    G_reader_settings:flipNilOrTrue("avoid_flashing_ui")
++                else
++                    G_reader_settings:flipNilOrFalse("avoid_flashing_ui")
++                end
+             end,
+         },
+         {
+diff --git a/frontend/ui/uimanager.lua b/frontend/ui/uimanager.lua
+index 5e97b91..742e915 100644
+--- a/frontend/ui/uimanager.lua
++++ b/frontend/ui/uimanager.lua
+@@ -14,7 +14,8 @@ local _ = require("gettext")
+ local Input = Device.input
+ local Screen = Device.screen
+ 
+-local DEFAULT_FULL_REFRESH_COUNT = 6
++local eink = require("ffi/glassine_screen").eink
++local DEFAULT_FULL_REFRESH_COUNT = eink and 30 or 6
+ 
+ -- This is a singleton
+ local UIManager = {
+@@ -1138,14 +1139,16 @@ function UIManager:_refresh(mode, region, dither)
+ 
+     -- Handle downgrading flashing modes to non-flashing modes, according to user settings.
+     -- NOTE: Do it before "full" promotion and collision checks/update_mode.
+-    if G_reader_settings:isTrue("avoid_flashing_ui") then
++    -- on e-ink, unless the person turned it off
++    if G_reader_settings:isTrue("avoid_flashing_ui") or (eink and G_reader_settings:hasNot("avoid_flashing_ui")) then
+         if mode == "flashui" then
+             mode = "ui"
+             logger.dbg("_refresh: downgraded flashui refresh to", mode)
+         elseif mode == "flashpartial" then
+             mode = "partial"
+             logger.dbg("_refresh: downgraded flashpartial refresh to", mode)
+-        elseif mode == "partial" and region then
++        elseif mode == "partial" and region
++                and not (eink and region.w >= Screen:getWidth() and region.h >= Screen:getHeight()) then
+             mode = "ui"
+             logger.dbg("_refresh: downgraded regional partial refresh to", mode)
+         end

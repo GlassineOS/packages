@@ -4,9 +4,13 @@
  * SDL 3 draws in a Wayland window through OpenGL only. Without a graphics chip Mesa does
  * that on the processor: 1.7 s of work for each page turn on the Reader (i.MX6SL,
  * 792 MHz), where laying out the page takes 0.05 s. Here the page is copied once, and only
- * the part that changed: the compositor, and the e-ink panel behind it, get that part too.
+ * the part that changed, which is all that is damaged here. (SDL 3 damages the whole window at
+ * each of its frame callbacks, on this surface: the next commit carries that too.)
  *
  * SDL keeps the window: its size, scale, focus and input. This adds buffers to its surface.
+ *
+ * On e-ink it also says what each commit is (glassine_ink_surface_v1.set_content), for the
+ * panel's choice of refresh. That goes before SDL's own commits too, where OpenGL draws.
  */
 #define _GNU_SOURCE
 #include <stdint.h>
@@ -14,6 +18,8 @@
 #include <sys/mman.h>
 #include <unistd.h>
 #include <wayland-client.h>
+#include "glassine-ink-v1-client-protocol.h"
+#include "wayland-pixels-copy.h"
 
 #define BUFFERS 3
 
@@ -24,14 +30,21 @@ static struct wl_display *display;
 static struct wl_event_queue *queue;
 static struct wl_surface *surface;
 static struct wl_shm *shm;
+static struct glassine_ink_manager_v1 *manager;
+static struct glassine_ink_surface_v1 *ink;
+static int want_hints;
 static struct buffer buffers[BUFFERS];
 static int width, height, last;
 
 static void global(void *d, struct wl_registry *r, uint32_t name, const char *iface, uint32_t version)
 {
-	(void)d; (void)version;
+	(void)d;
 	if (!shm && !__builtin_strcmp(iface, wl_shm_interface.name))
 		shm = wl_registry_bind(r, name, &wl_shm_interface, 1);
+	/* set_content is there since version 4 */
+	else if (want_hints && !manager && version >= GLASSINE_INK_SURFACE_V1_SET_CONTENT_SINCE_VERSION
+			&& !__builtin_strcmp(iface, glassine_ink_manager_v1_interface.name))
+		manager = wl_registry_bind(r, name, &glassine_ink_manager_v1_interface, version < 5 ? version : 5);
 }
 static void global_remove(void *d, struct wl_registry *r, uint32_t name) { (void)d; (void)r; (void)name; }
 static const struct wl_registry_listener registry_listener = { global, global_remove };
@@ -59,7 +72,8 @@ static void drop_buffers(void)
 static int make_buffer(struct buffer *b)
 {
 	size_t size = (size_t)width * height * 4;
-	int fd = memfd_create("koreader-page", MFD_CLOEXEC);
+	/* sealable: the panel daemon refuses a buffer it can't seal against shrinking */
+	int fd = memfd_create("koreader-page", MFD_CLOEXEC | MFD_ALLOW_SEALING);
 	if (fd < 0) return 0;
 	void *px = ftruncate(fd, size) ? MAP_FAILED : mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
 	if (px == MAP_FAILED) { close(fd); return 0; }
@@ -74,12 +88,26 @@ static int make_buffer(struct buffer *b)
 	return 1;
 }
 
-/* 1: ready. 0: the caller draws the old way. */
-int wayland_pixels_open(void *wl_display, void *wl_surface)
+/* What the next commit of the surface is, as glassine-ink-v1 numbers it: none 0, page 1,
+ * motion 2, flash 3, ui 4. At version 4 a flash is a page and ui is not known. */
+void wayland_pixels_hint(int content)
 {
-	if (!wl_display || !wl_surface) return 0;
+	if (!ink) return;
+	if (glassine_ink_surface_v1_get_version(ink) < GLASSINE_INK_SURFACE_V1_CONTENT_FLASH_SINCE_VERSION) {
+		if (content == GLASSINE_INK_SURFACE_V1_CONTENT_FLASH) content = GLASSINE_INK_SURFACE_V1_CONTENT_PAGE;
+		if (content == GLASSINE_INK_SURFACE_V1_CONTENT_UI) content = GLASSINE_INK_SURFACE_V1_CONTENT_NONE;
+	}
+	if (content != GLASSINE_INK_SURFACE_V1_CONTENT_NONE) glassine_ink_surface_v1_set_content(ink, content);
+}
+
+/* Bit 1: pages can be shown through shared memory. Bit 2: commits can be said (only asked for
+ * with hints). Once for the window. The pen's areas are left alone: its default stays. */
+int wayland_pixels_open(void *wl_display, void *wl_surface, int hints)
+{
+	if (!wl_display || !wl_surface || display) return 0;
 	display = wl_display;
 	surface = wl_surface;
+	want_hints = hints;
 	/* a queue of its own: SDL reads the same connection */
 	queue = wl_display_create_queue(display);
 	struct wl_display *wrapped = wl_proxy_create_wrapper(display);
@@ -90,11 +118,14 @@ int wayland_pixels_open(void *wl_display, void *wl_surface)
 	wl_registry_add_listener(registry, &registry_listener, NULL);
 	wl_display_roundtrip_queue(display, queue);
 	wl_registry_destroy(registry);
-	return shm != NULL;
+	if (manager) ink = glassine_ink_manager_v1_get_ink_surface(manager, surface);
+	return (shm ? 1 : 0) | (ink ? 2 : 0);
 }
 
-/* The page, w x h, as bytes R G B x; the changed part x y rw rh. */
-int wayland_pixels_show(const uint8_t *page, int stride, int w, int h, int x, int y, int rw, int rh)
+/* The page, w x h, in format (PIXELS_RGBX or PIXELS_GREY); the changed part x y rw rh, and
+ * what it is (wayland_pixels_hint). */
+int wayland_pixels_show(const uint8_t *page, int stride, int w, int h, int x, int y, int rw, int rh,
+		int format, int content)
 {
 	if (!shm || w <= 0 || h <= 0) return 0;
 	if (w != width || h != height) {
@@ -120,14 +151,11 @@ int wayland_pixels_show(const uint8_t *page, int stride, int w, int h, int x, in
 	if (!b->wl) return 0;
 	last = b - buffers;
 
-	for (int j = b->stale.y0; j < b->stale.y1; j++) {
-		const uint8_t *restrict s = page + (size_t)j * stride + (size_t)b->stale.x0 * 4;
-		uint8_t *restrict d = (uint8_t *)(b->px + (size_t)j * w + b->stale.x0);
-		for (int n = b->stale.x1 - b->stale.x0, i = 0; i < n; i++) {
-			uint8_t red = s[4 * i], green = s[4 * i + 1], blue = s[4 * i + 2];
-			d[4 * i] = blue; d[4 * i + 1] = green; d[4 * i + 2] = red; d[4 * i + 3] = 0xff;
-		}
-	}
+	size_t bytes = format == PIXELS_GREY ? 1 : 4;
+	for (int j = b->stale.y0; j < b->stale.y1; j++)
+		pixels_copy((uint8_t *)(b->px + (size_t)j * w + b->stale.x0),
+			page + (size_t)j * stride + (size_t)b->stale.x0 * bytes,
+			b->stale.x1 - b->stale.x0, format);
 	b->stale = (struct rect){ 0, 0, 0, 0 };
 	b->busy = 1;
 	wl_surface_attach(surface, b->wl, 0, 0);
@@ -135,6 +163,7 @@ int wayland_pixels_show(const uint8_t *page, int stride, int w, int h, int x, in
 		wl_surface_damage_buffer(surface, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
 	else
 		wl_surface_damage(surface, 0, 0, INT32_MAX, INT32_MAX);
+	wayland_pixels_hint(content);
 	wl_surface_commit(surface);
 	wl_display_flush(display);
 	return 1;
@@ -142,9 +171,16 @@ int wayland_pixels_show(const uint8_t *page, int stride, int w, int h, int x, in
 
 void wayland_pixels_close(void)
 {
-	if (!shm) return;
+	if (!display) return;
+	if (ink) glassine_ink_surface_v1_destroy(ink);
+	if (manager) glassine_ink_manager_v1_destroy(manager);
 	drop_buffers();
-	wl_shm_destroy(shm);
+	if (shm) wl_shm_destroy(shm);
+	wl_display_flush(display);
+	if (queue) wl_event_queue_destroy(queue);
+	ink = NULL;
+	manager = NULL;
 	shm = NULL;
-	wl_event_queue_destroy(queue);
+	queue = NULL;
+	display = NULL;
 }

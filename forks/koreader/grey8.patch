@@ -1,0 +1,37 @@
+On a screen without colour KOReader draws in 1 byte a pixel instead of 4, and wayland-pixels.c
+spreads the grey out while it copies the part that changed. Not with OpenGL, which keeps 4.
+
+diff --git a/base/ffi/framebuffer_SDL3.lua b/base/ffi/framebuffer_SDL3.lua
+index e183101..05c0673 100644
+--- a/base/ffi/framebuffer_SDL3.lua
++++ b/base/ffi/framebuffer_SDL3.lua
+@@ -17,6 +17,11 @@ function framebuffer:init()
+         SDL.open(self.w, self.h, self.x, self.y)
+         -- Open might fudge them a bit on the emu, so, resync
+         self.w, self.h = SDL.win_w, SDL.win_h
++        -- 1 byte a pixel where the screen shows no colour (wayland-pixels.c spreads it out);
++        -- fb_bpp lets KOReader's software dithering work. Not with OpenGL.
++        if SDL.pixels and require("ffi/glassine_screen").grey8 then
++            self.fb_bpp = 8
++        end
+         self:_newBB()
+     else
+         self.bb = BB.new(600, 800)
+@@ -86,7 +91,7 @@ function framebuffer:_newBB(w, h)
+     end
+ 
+     -- we present this buffer to the outside
+-    local sdl_bb_type = BB["TYPE_" .. (bb_emu or "BBRGB32")]
++    local sdl_bb_type = BB["TYPE_" .. (bb_emu or (self.fb_bpp == 8 and "BB8" or "BBRGB32"))]
+     local bb = BB.new(w, h, sdl_bb_type)
+     local flash = os.getenv("EMULATE_READER_FLASH")
+     if flash then
+@@ -114,7 +119,7 @@ function framebuffer:_render(bb, x, y, w, h, content)
+ 
+     if SDL.pixels and not bb_emu then
+         SDL.pixels.wayland_pixels_show(ffi.cast("const uint8_t *", bb.data), tonumber(bb.stride), bb.w, bb.h,
+-                                       px, py, pw, ph, 0, content)
++                                       px, py, pw, ph, self.fb_bpp == 8 and 1 or 0, content)
+         return
+     end
+ 

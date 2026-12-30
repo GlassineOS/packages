@@ -1,0 +1,149 @@
+KOReader knows what each refresh is: a page, a flash, a part of its controls, a step of a
+scroll. It says so to the panel before each commit (wayland-pixels.c, glassine-ink-v1), also
+where OpenGL draws on e-ink. Without that protocol, and outside e-ink, nothing is sent.
+
+diff --git a/base/ffi/SDL3.lua b/base/ffi/SDL3.lua
+index c560001..2583861 100644
+--- a/base/ffi/SDL3.lua
++++ b/base/ffi/SDL3.lua
+@@ -108,6 +108,11 @@ local function openPixels()
+     return lib, bit.band(can, 1) ~= 0, bit.band(can, 2) ~= 0
+ end
+ 
++-- Says what the next commit is (glassine-ink-v1 set_content); nothing without the protocol.
++function S.hint(content)
++    if S.hints then S.hints.wayland_pixels_hint(content) end
++end
++
+ -- The size of the drawing in real pixels, nil if unknown.
+ function S.outputSize()
+     local w, h = ffi.new("int[1]"), ffi.new("int[1]")
+@@ -227,6 +232,12 @@ function S.open(w, h, x, y)
+     end
+ 
+     S.renderer = SDL.SDL_CreateRenderer(S.screen, nil)
++    -- OpenGL chosen by hand on e-ink: still say what the commits are. After the renderer,
++    -- which may give the window another wl_surface.
++    if on_wayland and screen.eink then
++        local lib, _, hints = openPixels()
++        S.hints = hints and lib or nil
++    end
+     local output_w = ffi.new("int[1]", 0)
+     local output_h = ffi.new("int[1]", 0)
+     if SDL.SDL_GetCurrentRenderOutputSize(S.renderer, output_w, output_h) and tonumber(output_w[0]) ~= w then
+diff --git a/base/ffi/framebuffer_SDL3.lua b/base/ffi/framebuffer_SDL3.lua
+index 4833b1c..e183101 100644
+--- a/base/ffi/framebuffer_SDL3.lua
++++ b/base/ffi/framebuffer_SDL3.lua
+@@ -3,6 +3,9 @@ local SDL = require("ffi/SDL3")
+ local BB = require("ffi/blitbuffer")
+ local util = require("ffi/util")
+ local ffi = require("ffi")
++-- What a commit is, for the panel: glassine-ink-v1's set_content values
++local NONE, PAGE, MOTION, FLASH, UI = 0, 1, 2, 3, 4
++
+ local framebuffer = {
+     -- this blitbuffer will be used when we use refresh emulation
+     sdl_bb = nil,
+@@ -24,7 +27,7 @@ function framebuffer:init()
+     end
+ 
+     self.bb:fill(BB.COLOR_WHITE)
+-    self:refreshFull(0, 0, self:getWidth(), self:getHeight())
++    self:_present(NONE, 0, 0, self:getWidth(), self:getHeight())
+ 
+     framebuffer.parent.init(self)
+ end
+@@ -64,7 +67,7 @@ function framebuffer:resize(w, h)
+     SDL.texture = not SDL.pixels and SDL.createTexture(w, h) or nil
+ 
+     self.bb:fill(BB.COLOR_WHITE)
+-    self:refreshFull(0, 0, self:getWidth(), self:getHeight())
++    self:_present(NONE, 0, 0, self:getWidth(), self:getHeight())
+ end
+ 
+ local bb_emu = os.getenv("EMULATE_BB_TYPE")
+@@ -105,13 +108,13 @@ function framebuffer:_newBB(w, h)
+     end
+ end
+ 
+-function framebuffer:_render(bb, x, y, w, h)
++function framebuffer:_render(bb, x, y, w, h, content)
+     -- x, y, w, h without rotation for SDL rectangle
+     local px, py, pw, ph = bb:getPhysicalRect(x, y, w, h)
+ 
+     if SDL.pixels and not bb_emu then
+         SDL.pixels.wayland_pixels_show(ffi.cast("const uint8_t *", bb.data), tonumber(bb.stride), bb.w, bb.h,
+-                                       px, py, pw, ph, 0, 0)
++                                       px, py, pw, ph, 0, content)
+         return
+     end
+ 
+@@ -137,10 +140,11 @@ function framebuffer:_render(bb, x, y, w, h)
+ 
+     SDL.SDL.SDL_RenderClear(SDL.renderer)
+     SDL.SDL.SDL_RenderTexture(SDL.renderer, SDL.texture, nil, nil)
++    SDL.hint(content)
+     SDL.SDL.SDL_RenderPresent(SDL.renderer)
+ end
+ 
+-function framebuffer:refreshFullImp(x, y, w, h)
++function framebuffer:_present(content, x, y, w, h)
+     if self.dummy then return end
+ 
+     local bb = self.full_bb or self.bb
+@@ -154,12 +158,44 @@ function framebuffer:refreshFullImp(x, y, w, h)
+         self.sdl_bb:setInverse(bb:getInverse())
+         -- This ensures invertRect will not paint to now potentially off-screen regions (e.g., because of a viewport)
+         self.sdl_bb:invertRect(x, y, w, h)
+-        self:_render(self.sdl_bb, x, y, w, h)
++        self:_render(self.sdl_bb, x, y, w, h, NONE)
+         util.usleep(tonumber(flash)*1000)
+         -- Resync the shadow buffer with the new content
+         self.sdl_bb:blitFrom(bb, x, y, x, y, w, h)
+     end
+-    self:_render(bb, x, y, w, h)
++    self:_render(bb, x, y, w, h, content)
++end
++
++-- UIManager doesn't flash for the UI where "avoid_flashing_ui" is on or, on e-ink, unset. A
++-- flash that still arrives (the count of refreshes) is only one if the person turned it off.
++local function uiFlash(otherwise)
++    if G_reader_settings and G_reader_settings:isFalse("avoid_flashing_ui") then return FLASH end
++    return otherwise
++end
++
++function framebuffer:refreshFullImp(x, y, w, h)
++    return self:_present(FLASH, x, y, w, h)
++end
++
++function framebuffer:refreshPartialImp(x, y, w, h)
++    return self:_present(PAGE, x, y, w, h)
++end
++
++function framebuffer:refreshFlashPartialImp(x, y, w, h)
++    return self:_present(uiFlash(PAGE), x, y, w, h)
++end
++
++function framebuffer:refreshUIImp(x, y, w, h)
++    return self:_present(UI, x, y, w, h)
++end
++
++function framebuffer:refreshFlashUIImp(x, y, w, h)
++    return self:_present(uiFlash(UI), x, y, w, h)
++end
++
++function framebuffer:refreshFastImp(x, y, w, h)
++    local UIManager = package.loaded["ui/uimanager"]
++    return self:_present(UIManager and UIManager.currently_scrolling and MOTION or UI, x, y, w, h)
+ end
+ 
+ function framebuffer:setWindowTitle(new_title)
+@@ -186,6 +222,7 @@ function framebuffer:close()
+     if SDL.pixels then
+         SDL.pixels.wayland_pixels_close()
+     else
++        if SDL.hints then SDL.hints.wayland_pixels_close() end
+         SDL.SDL.SDL_DestroyRenderer(SDL.renderer)
+     end
+     SDL.SDL.SDL_Quit()

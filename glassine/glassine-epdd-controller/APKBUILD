@@ -7,8 +7,8 @@
 # device's image provides.
 pkgname=glassine-epdd-controller
 pkgver=0_git20261230
-_commit=1d1eb0952858181b7c63ce14ae94db81a96df729
-pkgrel=1
+_commit=91832d3f9a1c9796cabe61eab1127eba6ca0f32a
+pkgrel=2
 pkgdesc="GlassineOS e-ink panel daemon for a panel with its own display controller"
 url="https://github.com/GlassineOS/epd"
 arch="armv7"
@@ -34,5 +34,5 @@ package() {
 }
 
 sha512sums="
-887d9fd782a56be1aeb690c1dabd9933c49f52df49bb4307d6a0e2342895ad5d5680e0440d88aa96c752efb3cdad6ba7b3c74d65432e87ea31a3ea3b7edd4f85  epd-1d1eb0952858181b7c63ce14ae94db81a96df729.tar.gz
+f38d1d2d1c6ac36423b14cb43662b33c3145fa1458d51de5b2c251abdf3d9969730e32e801a40155b48b6858ae5c21838ba54a370c6e47e91423bb649972ea02  epd-91832d3f9a1c9796cabe61eab1127eba6ca0f32a.tar.gz
 "

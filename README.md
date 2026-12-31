@@ -43,14 +43,14 @@ written by `scripts/site.sh`, says the same.
 
 | Directory | Holds |
 |---|---|
-| `keys/` | `glassine-keys`: the repository's public signing key + the repository line |
+| `keys/` | `glassine-keys`: the repository's public signing keys, the retired ones + the repository line; `signing`: which keys sign |
 | `device/` | device packages (`device-onyx-noteair`, …; kernels are built by the `images` stages, not packaged) |
 | `glassine/` | our own software |
 | `forks/` | patched upstream software, renamed and installed beside the original (`sway-glassine` installs `/usr/bin/sway-glassine`, Alpine's `sway` stays), or an Alpine recipe rebuilt with our patches under Alpine's names (`mesa`); also one package of our own, `mesa-flatpak-glassine`, which ships the Flatpak GL extension bundles (see Flatpak GL extension below) |
 | `flatpak/` | Flatpak builds that devices get through a package here (see below) |
 | `arches/` | `armv7`, `x86_64`: the recipes published for each (see above) |
-| `scripts/` | build and docker-build, docker-sign with its two halves merge and sign (see Signing), pin, changed, retain (which published versions stay) and site (landing page) scripts, see Building and CI |
-| `.github/` | the workflows (`build`, `publish`, `checksum`, `flatpak-gl`, `safety`) and `dependabot.yml` |
+| `scripts/` | build and docker-build, docker-sign with its two halves merge and sign (see Signing), rotate-key (see Changing the key), pin, changed, retain (which published versions stay) and site (landing page) scripts, see Building and CI |
+| `.github/` | the workflows (`build`, `publish`, `checksum`, `flatpak-gl`, `rotate-key`, `safety`) and `dependabot.yml` |
 
 A recipe directory has the name of its main package. Sources come from tags or pinned
 commits of the GlassineOS repositories (checksum in the recipe); patches live in those
@@ -220,7 +220,7 @@ sign packages that every device installs. Building and signing are therefore apa
 |---|---|---|
 | Runs | `scripts/docker-build.sh` | `scripts/docker-sign.sh` |
 | Code from recipes and packages | yes | never: packages are only read |
-| Repository key | never; a throwaway key per run | yes (`release` environment, after an approval) |
+| Repository keys | never; a throwaway key per run | yes (`release` environment, after an approval) |
 | Hands on | an artifact, treated as untrusted | the repository |
 
 The sign job has a runner and a checkout of its own, and uses two containers:
@@ -233,7 +233,8 @@ package
 - has contents that match the hash in its signed part;
 
 and only if each recipe built gave its main package. A package from the live repository or
-the cache must already carry the repository's signature. Anything else fails the publish,
+the cache must already carry the signature of a key in `keys/glassine-keys`; it is signed
+again when `keys/signing` has changed since. Anything else fails the publish,
 and nothing is deployed. `scripts/test-sign.sh` checks all of this with made-up keys, and
 that no other job in the workflows has the key (the `build` workflow runs it).
 
@@ -244,15 +245,46 @@ is clean again with that package's next good version, without a new key for ever
 
 ## Signing key
 
-One RSA key, `keys/glassine-keys/glassine-20261015.rsa.pub`. The private half exists
-in two places: the `ABUILD_PRIVKEY` secret of the `release` environment and an offline
-backup with the maintainer. Losing it means every device has to be told to trust a new
-key by hand, so: rotate by adding the new public key to `glassine-keys` first, publish,
-and switch the secret only after devices have updated. If the key may have leaked, that
-isn't enough: devices trust the old key until a `glassine-keys` without it reaches them, so
-take the old public key out as soon as they have the new one, and say so publicly.
+RSA keys, named by the day they were made. `keys/signing` says which key signs and which
+secret of the `release` environment holds it (`ABUILD_PRIVKEY` or `ABUILD_PRIVKEY_2`, they
+take turns). The private half exists there and in an encrypted, offline backup with the
+maintainer. `scripts/rotate-key status` says where things are.
 
-The secret stays in the `release` environment. Don't make it a repository or organization
+### Changing the key
+
+There is no schedule: change it when it may have leaked, was lost, or as a rehearsal once a
+year. For a while everything carries two signatures, and apk takes a package or an index
+when it trusts either, so there is no moment at which a device has the wrong key.
+
+1. The maintainer runs `scripts/rotate-key start --backup FILE`. It makes the key, writes
+   the encrypted backup, stores the secret, and opens a pull request here and one in
+   GlassineOS/images. Merge both. (`--dry-run` shows the changes and stores nothing.)
+2. Approve the publish. It signs everything with both keys, the packages published before too.
+3. The images' lock refresh takes the new `glassine-keys`, and the next base brings the key
+   to the devices. That way doesn't lean on the old key: a system update is signed with the
+   channel key (GlassineOS/images `docs/artifacts.md`, "The channel key"). Devices look for
+   one every 6 hours and run it after their next restart. They don't report back, so nobody
+   can see which have it; one that was off for long gets it the same way later.
+4. Once the images' locks have had the key for 30 days, the `rotate-key` workflow (weekly)
+   opens the pull request that retires the old one. After that merge and its publish, only
+   the new key signs, and `glassine-keys` deletes the old one from devices. It is listed in
+   `keys/glassine-keys/retired-keys`, so a system update doesn't carry it over from the
+   system before either (`glassine-deploy` from GlassineOS/boot with spec 003 FR-007).
+
+**Stolen:** the same, without waiting: after the publish of step 2, `scripts/rotate-key
+retire --stolen`, and a new base as soon as it can be built. Say so publicly. Until a device
+runs that base it trusts the old key; to use that, a thief must also get between the
+device and `pkgs.glassine.org`.
+
+**Lost:** the secret in GitHub still signs, so change it as usual. If the secret is gone too,
+there can't be two signatures: after `start`, delete the lost key's line from `keys/signing`
+in its pull request, but leave its public half in `glassine-keys`. The next publish then signs
+everything again with the new key alone, and devices can't install packages until they
+run a base that has it.
+
+`scripts/test-rotate-key.sh` runs a whole change on made-up repositories.
+
+The secrets stay in the `release` environment. Don't make one a repository or organization
 secret: every job could read it then, builds included.
 
 ## License

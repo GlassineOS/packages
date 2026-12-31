@@ -1,0 +1,3 @@
+# Package signing keys GlassineOS no longer uses, one a line: the sha256 of the public key
+# file, then its name. glassine-keys deletes them from /etc/apk/keys, and a system update
+# (glassine-deploy) doesn't carry them over from the system before.

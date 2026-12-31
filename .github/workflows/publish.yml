@@ -247,10 +247,11 @@ jobs:
       # no packages for this architecture: it carries its published repository forward
       - name: Sign, merge with the live repository, index
         env:
+          # keys/signing says which of them sign; the second is empty outside a key change
           ABUILD_PRIVKEY: ${{ secrets.ABUILD_PRIVKEY }}
+          ABUILD_PRIVKEY_2: ${{ secrets.ABUILD_PRIVKEY_2 }}
           CAP: ${{ matrix.cap }}
         run: |
-          [ -n "$ABUILD_PRIVKEY" ] || { echo "::error::ABUILD_PRIVKEY missing in the release environment"; exit 1; }
           echo "$ARCH: ${PACKAGES:-nothing built}"
           scripts/docker-sign.sh --arch "$ARCH" --built work/unsigned --merge "$REPO_URL/$ARCH" \
             --locks work/locks --cache work/published $PACKAGES

@@ -6,7 +6,7 @@
 # The packages carry a throwaway signature. The repository's key must never get in here
 # (scripts/build.sh says why); scripts/docker-sign.sh signs what is published.
 set -eu
-[ -z "${ABUILD_PRIVKEY:-}" ] || { echo "$0: builds never get the signing key, unset ABUILD_PRIVKEY" >&2; exit 1; }
+[ -z "${ABUILD_PRIVKEY:-}${ABUILD_PRIVKEY_2:-}" ] || { echo "$0: builds never get a signing key, unset ABUILD_PRIVKEY and ABUILD_PRIVKEY_2" >&2; exit 1; }
 cd "$(dirname "$0")/.."
 if [ "${ARCH:-}" = armv7 ]; then
 	# linux32: build systems that ask uname get a 32-bit machine. A processor without 32-bit ARM

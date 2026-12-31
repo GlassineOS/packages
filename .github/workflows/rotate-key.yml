@@ -1,0 +1,36 @@
+# Finishes a key change (README, Signing key): once the images' locks have had the new
+# signing key for 30 days, opens the pull request that retires the old one. It never merges
+# it, and it has no signing key: no environment here.
+name: rotate-key
+on:
+  schedule:
+    - cron: "17 6 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: write # push the branch retire-<key>
+  pull-requests: write # open its pull request
+  actions: write # start build.yml and safety.yml on it: a push with this token starts no workflow
+
+concurrency: rotate-key
+
+jobs:
+  retire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Retire the old key when it is due
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          gh auth setup-git
+          scripts/rotate-key retire --due | tee out.txt
+          url=$(grep -o 'https://github.com/[^ ]*/pull/[0-9]*' out.txt || :)
+          [ -n "$url" ] || exit 0
+          branch=$(gh pr view "$url" --json headRefName --jq .headRefName)
+          for w in build.yml safety.yml; do gh workflow run "$w" --ref "$branch"; done

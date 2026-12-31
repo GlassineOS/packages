@@ -1,0 +1,6 @@
+# The keys the repository is signed with, one a line; scripts/rotate-key edits this file.
+# With two lines everything carries both signatures, and apk takes a package or an index
+# when it trusts either: that is how a new key takes over (README, Signing key).
+#
+# secret of the release environment | keys/glassine-keys/NAME.rsa.pub | the glassine-keys version that first had it
+ABUILD_PRIVKEY glassine-20261015 1-r1

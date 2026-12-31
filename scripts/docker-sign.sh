@@ -14,11 +14,12 @@
 #        still published for ARCH, earlier versions for 30 days after they were replaced,
 #        and every version a lock line in FILE (GlassineOS/images' stages/*/lock or
 #        lock.<arch>) names, within CAP bytes (env). See scripts/retain.sh.
+# Keys   ABUILD_PRIVKEY and ABUILD_PRIVKEY_2, those of them that keys/signing names.
 # DIR    (--cache) the packages of the last publish, refreshed at the end.
 # Output: out/alpine/<branch>/glassine/<arch>/ with the signed *.apk and APKINDEX.
 #
-# Two containers, so that the key and the network never meet: scripts/merge.sh downloads
-# and has no key, scripts/sign.sh has the key and no network.
+# Two containers, so that the keys and the network never meet: scripts/merge.sh downloads
+# and has no key, scripts/sign.sh has the keys and no network.
 # Run it on a checkout no build has run in: a build can become root in its container and
 # write to the checkout it's given, these scripts included.
 set -eu
@@ -38,7 +39,6 @@ while :; do
 done
 [ -n "$arch" ] && [ -n "$merge" ] && { [ $# = 0 ] || [ -n "$built" ]; } ||
 	{ echo "usage: $0 --arch ARCH --built IN --merge URL [--locks FILE] [--cache DIR] [DIR...]" >&2; exit 2; }
-[ -n "${ABUILD_PRIVKEY:-}" ] || { echo "$0: ABUILD_PRIVKEY is not set" >&2; exit 1; }
 
 w=$PWD/work/sign
 rm -rf "$w"
@@ -50,7 +50,7 @@ if [ -n "$cache" ] && [ -d "$cache" ]; then cp -R "$cache/." "$w/cache/"; fi
 
 docker run --rm -e CAP -v "$PWD:/src:ro" -v "$w:/work" alpine:3.24 \
 	sh /src/scripts/merge.sh "$arch" "$merge"
-docker run --rm --network none -e ABUILD_PRIVKEY -e BRANCH="$BRANCH" -v "$PWD:/src:ro" -v "$w/out:/out" alpine:3.24 \
+docker run --rm --network none -e ABUILD_PRIVKEY -e ABUILD_PRIVKEY_2 -e BRANCH="$BRANCH" -v "$PWD:/src:ro" -v "$w/out:/out" alpine:3.24 \
 	sh /src/scripts/sign.sh "$arch" "$@"
 
 out=out/alpine/$BRANCH/glassine/$arch

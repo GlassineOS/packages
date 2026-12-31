@@ -1,0 +1,352 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Replace the key the package repository is signed with (README, "Signing key").
+
+  scripts/rotate-key start --backup FILE [--dry-run]
+      For the person who holds the keys, never for an agent or CI. Makes a new key, writes
+      an encrypted backup to FILE (openssl asks for a passphrase), puts the key into the free
+      secret of the release environment, and opens a pull request here (sign with both keys)
+      and one in GlassineOS/images (trust both). The key is never on disk unencrypted outside
+      a folder in memory.
+  scripts/rotate-key retire [KEY] [--due | --stolen] [--dry-run]
+      Opens the pull request that stops signing with KEY (default: the older one) and has
+      devices delete it. Refuses until everything published carries the other signature.
+      --due: does nothing until the images' locks have had the new key for 30 days (the
+      weekly workflow). --stolen: don't wait for the locks. Without either it says how long
+      they have had it, and goes on only when it's 30 days.
+  scripts/rotate-key status
+      Which keys sign, and since when the images' locks have the newest.
+
+--dry-run shows the changes and pushes, opens and stores nothing; start then needs no --backup.
+Needs git, openssl and, except for a dry run and status, gh.
+"""
+import argparse
+import datetime
+import hashlib
+import io
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import urllib.request
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ORG = 'GlassineOS'
+SLOTS = ('ABUILD_PRIVKEY', 'ABUILD_PRIVKEY_2')
+DAYS = 30
+ARCHES = {'aarch64': 'lock', 'armv7': 'lock.armv7', 'x86_64': 'lock.x86_64'}
+SITE = 'https://pkgs.glassine.org/alpine/v3.24/glassine'
+TRAILER = 'Made by scripts/rotate-key.'
+
+
+class Fail(Exception):
+    pass
+
+
+def run(*cmd, cwd=None, data=None, ok=False):
+    r = subprocess.run(cmd, cwd=cwd, input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if r.returncode and not ok:
+        raise Fail(f'{" ".join(cmd[:3])}: {r.stderr.decode(errors="replace").strip()}')
+    return r.stdout.decode(errors='replace')
+
+
+def read(*p):
+    with open(os.path.join(*p)) as f:
+        return f.read()
+
+
+def write(text, *p):
+    with open(os.path.join(*p), 'w') as f:
+        f.write(text)
+
+
+# ---- the files ---------------------------------------------------------------
+
+def signing(tree):
+    """[[secret, key, glassine-keys version], ...] of keys/signing."""
+    rows = [x.split() for x in read(tree, 'keys/signing').splitlines() if x.strip() and x[0] != '#']
+    if not rows or any(len(r) != 3 or r[0] not in SLOTS for r in rows):
+        raise Fail('keys/signing: not lines of "secret key version"')
+    return rows
+
+
+def write_signing(tree, rows):
+    head = [x for x in read(tree, 'keys/signing').splitlines() if x.startswith('#')]
+    write('\n'.join(head + [' '.join(r) for r in rows]) + '\n', tree, 'keys/signing')
+
+
+def one(pattern, repl, text):
+    text, n = re.subn(pattern, lambda _: repl, text, flags=re.M | re.S)
+    if n != 1:
+        raise Fail(f'keys/glassine-keys/APKBUILD: {pattern!r} is there {n} times, not once')
+    return text
+
+
+def write_recipe(tree):
+    """The recipe for the public keys and the retired list as they are now, one pkgrel on.
+    Returns its version."""
+    d = os.path.join(tree, 'keys/glassine-keys')
+    keys = sorted(n for n in os.listdir(d) if n.endswith('.rsa.pub'))
+    t = read(d, 'APKBUILD')
+    ver = re.search(r'^pkgver=(\d+)$', t, re.M).group(1)
+    rel = int(re.search(r'^pkgrel=(\d+)$', t, re.M).group(1)) + 1
+    t = one(r'^pkgrel=\d+$', f'pkgrel={rel}', t)
+    t = one(r'^_keys="[^"]*"$', f'_keys="{" ".join(keys)}"', t)
+    sums = ''
+    for n in keys + ['retired-keys']:
+        with open(os.path.join(d, n), 'rb') as f:
+            sums += f'{hashlib.sha512(f.read()).hexdigest()}  {n}\n'
+    t = one(r'^sha512sums="\n.*?^"$', f'sha512sums="\n{sums}"', t)
+    write(t, d, 'APKBUILD')
+    return f'{ver}-r{rel}'
+
+
+def add_key(tree, name, pub):
+    """Sign with a second key, NAME. Returns the secret that is to hold it."""
+    rows = signing(tree)
+    if len(rows) != 1:
+        raise Fail('two keys sign already: retire the older one first')
+    slot = next(s for s in SLOTS if s != rows[0][0])
+    write(pub, tree, 'keys/glassine-keys', name + '.rsa.pub')
+    write_signing(tree, rows + [[slot, name, write_recipe(tree)]])
+    return slot
+
+
+def retire_key(tree, name):
+    """Stop signing with NAME. Returns the secret that held it."""
+    rows = signing(tree)
+    d = os.path.join(tree, 'keys/glassine-keys')
+    pub = os.path.join(d, name + '.rsa.pub')
+    with open(pub, 'rb') as f:
+        digest = hashlib.sha256(f.read()).hexdigest()
+    os.remove(pub)
+    with open(os.path.join(d, 'retired-keys'), 'a') as f:
+        f.write(f'{digest}  {name}\n')
+    write_recipe(tree)
+    write_signing(tree, [r for r in rows if r[1] != name])
+    return next(r[0] for r in rows if r[1] == name)
+
+
+def images_keys(images, tree):
+    """The images trust the keys the packages have, no others."""
+    src, dst = os.path.join(tree, 'keys/glassine-keys'), os.path.join(images, 'keys')
+    for n in os.listdir(dst):
+        if n.endswith('.rsa.pub'):
+            os.remove(os.path.join(dst, n))
+    for n in os.listdir(src):
+        if n.endswith('.rsa.pub'):
+            shutil.copy(os.path.join(src, n), dst)
+
+
+# ---- how far a new key has got -------------------------------------------------
+
+def version(s):
+    m = re.fullmatch(r'(\d+)-r(\d+)', s)
+    return tuple(map(int, m.groups())) if m else (-1, -1)
+
+
+def locked_since(images, want):
+    """When the last of the architectures' alpine locks on main got glassine-keys WANT or
+    newer and kept it (a time), or None."""
+    since = 0
+    for lock in ARCHES.values():
+        path, got = f'stages/alpine/{lock}', None
+        for line in run('git', 'log', '--first-parent', '--format=%H %ct', '--', path, cwd=images).splitlines():
+            commit, when = line.split()
+            m = re.search(r'^glassine-keys=(\S+)$', run('git', 'show', f'{commit}:{path}', cwd=images, ok=True), re.M)
+            if not m or version(m.group(1)) < version(want):
+                break
+            got = int(when)
+        if got is None:
+            return None
+        since = max(since, got)
+    return since
+
+
+def published_with(site, key):
+    """The architectures whose published index doesn't carry KEY's signature. The publish that
+    signs an index signs its packages too."""
+    missing = []
+    for arch in ARCHES:
+        with urllib.request.urlopen(f'{site}/{arch}/APKINDEX.tar.gz', timeout=60) as r:
+            data = r.read()
+        with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as t:
+            if f'.SIGN.RSA.{key}.rsa.pub' not in t.getnames():
+                missing.append(arch)
+    return missing
+
+
+# ---- pull requests ---------------------------------------------------------------
+
+def clone(url, to, history=False):
+    run('git', 'clone', '-q', *([] if history else ['--depth', '1']), url, to)
+    # commit as this checkout does, not as the computer's default
+    for k in ('user.name', 'user.email'):
+        v = run('git', 'config', k, cwd=HERE, ok=True).strip()
+        if not v:
+            raise Fail(f'git config {k} is not set in {HERE}')
+        run('git', 'config', k, v, cwd=to)
+
+
+def commit(tree, branch, title, body):
+    run('git', 'switch', '-q', '-c', branch, cwd=tree)
+    run('git', 'add', '-A', 'keys', cwd=tree)
+    run('git', 'commit', '-q', '-m', title, '-m', body, '-m', TRAILER, cwd=tree)
+
+
+def propose(tree, repo, branch, title, body, dry):
+    commit(tree, branch, title, body)
+    if dry:
+        print(f'--- {repo}, branch {branch}: {title}\n' + run('git', 'show', '--format=', 'HEAD', cwd=tree))
+        return
+    run('git', 'push', '-q', 'origin', branch, cwd=tree)
+    print(run('gh', 'pr', 'create', '-R', f'{ORG}/{repo}', '--head', branch, '--base', 'main',
+              '--title', title, '--body', f'{body}\n\n{TRAILER}').strip())
+
+
+def private_dir():
+    """A folder in memory where there is one, so a key never reaches the disk."""
+    for d in (os.environ.get('XDG_RUNTIME_DIR'), '/dev/shm'):
+        if d and os.path.isdir(d) and os.access(d, os.W_OK):
+            return d
+    raise Fail('no folder in memory for the key (XDG_RUNTIME_DIR, /dev/shm)')
+
+
+def tty(*cmd):
+    """openssl asks for the passphrase itself, it never passes through here."""
+    if subprocess.run(cmd).returncode:
+        raise Fail(f'{cmd[0]} {cmd[1]} failed')
+
+
+def start(a, w):
+    if not a.dry_run:
+        if not a.backup:
+            raise Fail('start needs --backup FILE, the encrypted copy you keep offline')
+        if os.path.exists(a.backup):
+            raise Fail(f'{a.backup} is there already')
+        run('gh', 'auth', 'status')
+    pk, im = os.path.join(w, 'packages'), os.path.join(w, 'images')
+    clone(a.packages, pk)
+    clone(a.images, im)
+    name = 'glassine-' + datetime.date.today().strftime('%Y%m%d')
+    used = read(pk, 'keys/glassine-keys/retired-keys').split() + [r[1] for r in signing(pk)]
+    if name in used:
+        raise Fail(f'{name} was made today already')
+    with tempfile.TemporaryDirectory(dir=private_dir(), prefix='rotate-key.') as mem:
+        key = os.path.join(mem, 'key')
+        run('openssl', 'genrsa', '-traditional', '-out', key, '4096')
+        pub = run('openssl', 'rsa', '-in', key, '-pubout')
+        slot = add_key(pk, name, pub)
+        images_keys(im, pk)
+        if not a.dry_run:
+            pw = ['-passout', 'env:ROTATE_KEY_TEST_PASS'] if 'ROTATE_KEY_TEST_PASS' in os.environ else []
+            old = os.umask(0o077)
+            print(f'The backup of {name}: choose a passphrase.', flush=True)
+            tty('openssl', 'pkcs8', '-topk8', '-v2', 'aes-256-cbc', '-scrypt', '-in', key, '-out', a.backup, *pw)
+            os.umask(old)
+            print('Once more, to see that the backup opens.', flush=True)
+            check = os.path.join(mem, 'check')
+            tty('openssl', 'pkey', '-in', a.backup, '-pubout', '-out', check,
+                *(['-passin', 'env:ROTATE_KEY_TEST_PASS'] if pw else []))
+            if read(check) != pub:
+                raise Fail('the backup holds another key')
+            # before the pull request, so no publish finds the secret missing. Until keys/signing
+            # names it, it isn't used
+            with open(key, 'rb') as f:
+                run('gh', 'secret', 'set', slot, '--env', 'release', '-R', f'{ORG}/packages', data=f.read())
+            print(f'{slot} in the release environment holds {name}.')
+    old = signing(pk)[0][1]
+    propose(pk, 'packages', f'key-{name}', f'keys: sign with {name} too',
+            f'Everything is signed with {old} and {name} from the next publish on, what is published already '
+            f'included. Devices get {name} with the next system update. {old} is retired '
+            f'once the images have had the new key for {DAYS} days.', a.dry_run)
+    propose(im, 'images', f'key-{name}', f'keys: trust {name}',
+            f'The package repository is signed with {name} too. Building doesn\'t depend on this until '
+            f'{old} is retired.', a.dry_run)
+    if not a.dry_run:
+        print(f'Merge both, approve the publish, and keep {a.backup} offline.')
+
+
+def progress(a, w, key):
+    im = os.path.join(w, 'images')
+    clone(a.images, im, history=True)
+    since = locked_since(im, key[2])
+    days = None if since is None else int((datetime.datetime.now().timestamp() - since) // 86400)
+    return days, (f"the images' locks don't have {key[1]} yet (glassine-keys {key[2]})" if days is None
+                  else f"the images' locks have had {key[1]} for {days} days")
+
+
+def retire(a, w):
+    pk = os.path.join(w, 'packages')
+    clone(a.packages, pk)
+    rows = signing(pk)
+    if len(rows) != 2:
+        if a.due:
+            print('one key signs, nothing to retire')
+            return
+        raise Fail('only one key signs: start a new one first')
+    name = a.key or rows[0][1]
+    if name not in [r[1] for r in rows]:
+        raise Fail(f'{name} is not a key that signs')
+    keep = next(r for r in rows if r[1] != name)
+    if not a.stolen:
+        days, words = progress(a, w, keep)
+        print(words)
+        if days is None or days < DAYS:
+            if a.due:
+                return
+            raise Fail(f'wait for {DAYS} days, or --stolen')
+    branch = f'retire-{name}'
+    if a.due and run('git', 'ls-remote', '--heads', 'origin', branch, cwd=pk).strip():
+        print(f'the branch {branch} is there already')
+        return
+    missing = published_with(a.site, keep[1])
+    if missing:
+        raise Fail(f'{", ".join(missing)}: not published with {keep[1]} yet; without {name} nobody could check it')
+    slot = retire_key(pk, name)
+    propose(pk, 'packages', branch, f'keys: retire {name}',
+            f'Only {keep[1]} signs from the next publish on. glassine-keys deletes {name} from devices.\n\n'
+            f'Before merging: every device you know of has {keep[1]} (`ls /etc/apk/keys`). One that was off '
+            f'gets it with its next system update, which doesn\'t depend on this key.\n\n'
+            f'After the publish: `gh secret delete {slot} --env release -R {ORG}/packages`, and destroy the '
+            f'backup of {name}.', a.dry_run)
+
+
+def status(a, w):
+    pk = os.path.join(w, 'packages')
+    clone(a.packages, pk)
+    rows = signing(pk)
+    for slot, key, _ in rows:
+        print(f'{key} signs ({slot})')
+    if len(rows) == 2:
+        print(progress(a, w, rows[1])[1])
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('command', choices=('start', 'retire', 'status'))
+    p.add_argument('key', nargs='?')
+    p.add_argument('--backup', metavar='FILE')
+    p.add_argument('--dry-run', action='store_true')
+    g = p.add_mutually_exclusive_group()
+    g.add_argument('--due', action='store_true')
+    g.add_argument('--stolen', action='store_true')
+    # other sources, for the test
+    p.add_argument('--packages', default=f'https://github.com/{ORG}/packages', help=argparse.SUPPRESS)
+    p.add_argument('--images', default=f'https://github.com/{ORG}/images', help=argparse.SUPPRESS)
+    p.add_argument('--site', default=SITE, help=argparse.SUPPRESS)
+    a = p.parse_args()
+    if a.key and a.command != 'retire' or (a.due or a.stolen) and a.command != 'retire':
+        p.error('KEY, --due and --stolen are for retire')
+    try:
+        with tempfile.TemporaryDirectory(prefix='rotate-key.') as w:
+            {'start': start, 'retire': retire, 'status': status}[a.command](a, w)
+    except (Fail, OSError) as e:
+        sys.exit(f'rotate-key: {e}')
+
+
+if __name__ == '__main__':
+    main()

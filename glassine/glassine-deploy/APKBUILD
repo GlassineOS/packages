@@ -123,9 +123,11 @@
 # 0.20.0 (boot#151, #152): glassine-bootimg bootarea make --splash, the start picture in that area; and
 # hibernation is no longer refused when finding the swap file's block meets a write half done.
 pkgname=glassine-deploy
-pkgver=0.20.0
-# GlassineOS/boot main (boot#131 to #152)
-_commit=084b9c8dfc0e2e59ef6e6e755a9933f54c9f0788
+# 0.20.1 (boot#154): an update leaves out package keys the new base lists as retired; the
+# loader's set is recorded when it came with a newer kernel
+pkgver=0.20.1
+# GlassineOS/boot main (boot#131 to #154)
+_commit=78a38e3b7d090598d4c3f5071b39cdb7b46a4e1e
 pkgrel=0
 pkgdesc="GlassineOS deployments: read-only bases, tried updates, reset, hibernation"
 url="https://github.com/GlassineOS/boot"
@@ -195,5 +197,5 @@ _bootimg() {
 }
 
 sha512sums="
-73fbca66a273d82c851ae659aebf4a12e8d12580fffa644d1c36ec32539b556d51ed5ae5723b76817c30b4087336de8b695cb4b77ad56a388312fada0bac5891  boot-084b9c8dfc0e2e59ef6e6e755a9933f54c9f0788.tar.gz
+0590998b74b8c65666af45c1cfdd1ef9c21e4375f0cc377104f476d7ffdc3245dd1a9951ec04bb73bf0fc8e85d16c84242b993bf0b75f5c9b79112d97b7cda4b  boot-78a38e3b7d090598d4c3f5071b39cdb7b46a4e1e.tar.gz
 "

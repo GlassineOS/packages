@@ -49,7 +49,7 @@ written by `scripts/site.sh`, says the same.
 | `forks/` | patched upstream software, renamed and installed beside the original (`sway-glassine` installs `/usr/bin/sway-glassine`, Alpine's `sway` stays), or an Alpine recipe rebuilt with our patches under Alpine's names (`mesa`); also one package of our own, `mesa-flatpak-glassine`, which ships the Flatpak GL extension bundles (see Flatpak GL extension below) |
 | `flatpak/` | Flatpak builds that devices get through a package here (see below) |
 | `arches/` | `armv7`, `x86_64`: the recipes published for each (see above) |
-| `scripts/` | build, pin, changed, docker-build, retain (which published versions stay) and site (landing page) scripts, see Building and CI |
+| `scripts/` | build and docker-build, docker-sign with its two halves merge and sign (see Signing), pin, changed, retain (which published versions stay) and site (landing page) scripts, see Building and CI |
 | `.github/` | the workflows (`build`, `publish`, `checksum`, `flatpak-gl`, `safety`) and `dependabot.yml` |
 
 A recipe directory has the name of its main package. Sources come from tags or pinned
@@ -63,7 +63,8 @@ tarball, and the patches sit next to it, as in aports.
 `main` builds for Alpine v3.24 (the release GlassineOS images use). The release lives
 in one place per script (`BRANCH` in `scripts/build.sh`, `REPO_URL` in
 `.github/workflows/publish.yml`, `_branch` and a new `pkgrel` in `keys/glassine-keys`,
-the container in `scripts/docker-build.sh`). When we move to the next Alpine release,
+the container in `scripts/docker-build.sh`, `BRANCH` and the containers in
+`scripts/docker-sign.sh`). When we move to the next Alpine release,
 the old one keeps its recipes on a `<release>-stable` branch, as in aports
 (`3.22-stable` so far).
 
@@ -78,8 +79,8 @@ installed system to the new repository line on upgrade.
     scripts/docker-build.sh device/device-onyx-noteair
 
 builds in a clean `alpine:3.24` container into `out/alpine/v3.24/glassine/<arch>/`,
-signed with a throwaway key unless `ABUILD_PRIVKEY` holds the repository key. The
-packages are of the host's architecture: aarch64 on an arm64 host, x86_64 on an x86-64
+signed with a throwaway key, always: a build refuses to start with `ABUILD_PRIVKEY` set
+(see Signing). The packages are of the host's architecture: aarch64 on an arm64 host, x86_64 on an x86-64
 host. `ARCH=armv7` builds for 32-bit ARM on an arm64 host whose processor runs 32-bit
 programs (GitHub's arm64 runners, where CI builds it). For aarch64 on another host use an arm64 machine (the kernel takes hours under
 QEMU). Pin a source with `scripts/pin-source.sh URL [NAME]` (fails on HTTP
@@ -104,18 +105,20 @@ architecture without a published repository, build them together).
   key, per architecture on a native GitHub-hosted runner (arm64, x86-64), and keeps them
   as an artifact for 14 days. An architecture with nothing published yet builds all
   its recipes.
-- `publish`: `main`. Per architecture, on a native runner: builds the changed
+- `publish`: `main`. Per architecture, on a native runner, the build job builds the changed
   packages (those the push changed, and every recipe whose version the live index
   lacks, so a push whose own run was replaced in the queue, failed or was cancelled is
   built by the next run; a version bump is what gets a change published for sure;
   the select job waits until GitHub Pages' CDN serves indexes at least as new as the
   last deployment, so a run queued behind another doesn't build that one's packages
-  again) signed with the repository key (a secret of the `release` environment, one
-  approval per architecture job; both jobs wait at the same time), takes every other
-  package from that architecture's live repository (its recipe must still be published
-  for it), indexes and signs. An architecture with nothing to build carries its live
+  again), with a throwaway key. Then, per architecture, the sign job signs them with the
+  repository key (a secret of the `release` environment, one approval per architecture;
+  all wait at the same time), takes every other package from that architecture's live
+  repository (its recipe must still be published for it), indexes and signs the index (see
+  Signing). The approval comes after the builds, so look at their logs before giving it, and
+  give it within 7 days: the built packages are kept that long. An architecture with nothing to build carries its live
   repository forward; one with nothing published yet builds all its recipes. Then one
-  job puts both architectures and a landing page that `scripts/site.sh` writes (key and
+  job puts all architectures and a landing page that `scripts/site.sh` writes (key and
   repository line, see Using the repository) into one site and deploys it to GitHub
   Pages, which replaces the whole site each time. Earlier versions stay for a while,
   see Earlier versions.
@@ -138,7 +141,7 @@ package name:
 - the newest version stays (as before, only while its recipe exists);
 - an earlier version stays for 30 days after a newer one replaced it;
 - a version that a lock of GlassineOS/images `main` for that architecture names stays,
-  whatever its age (the publish job reads the locks from a fresh clone; if the clone
+  whatever its age (the sign job reads the locks from a fresh clone; if the clone
   fails, only the 30 days hold, with a warning);
 - if an architecture's packages together exceed its share of the 900 MiB cap (aarch64
   612 MiB, armv7 160 MiB, x86_64 128 MiB, `CAP` in `publish.yml`), its replaced versions that no lock
@@ -161,7 +164,7 @@ local build 2026-11-16), so x86_64 takes almost nothing of the cap. At that rate
 165 MiB (two `mesa-flatpak-glassine` and eighteen `glassine-shell` versions are most of
 it), so the site settles near 260 MiB. GitHub Pages limits a site to 1 GB (hence the
 cap) and has a soft bandwidth limit of 100 GB a month: a publish that downloaded the
-whole site each time would use about 4 GB a day, so the publish job keeps the last
+whole site each time would use about 4 GB a day, so the sign job keeps the last
 publish's packages in an Actions cache (`work/published`, with its `APKINDEX.tar.gz`)
 and downloads only when that index is not the one Pages serves (a failed deploy, an
 evicted cache). A Pages deployment times out after 10 minutes; the deploy step waits up
@@ -206,13 +209,51 @@ new release; a change to the extension's own build raises the number in
 `flatpak/org.freedesktop.Platform.GL.glassine/release`. Devices don't download
 it: a package here ships the bundles and installs them at boot, so it works offline.
 
+## Signing
+
+A build runs code we didn't write: the upstream's build scripts and those of everything it
+downloads. That code runs as the user abuild signs as, has the network, and can become root
+in its container. So it could read any key the build has, and with the repository's key
+sign packages that every device installs. Building and signing are therefore apart:
+
+| | Build job | Sign job |
+|---|---|---|
+| Runs | `scripts/docker-build.sh` | `scripts/docker-sign.sh` |
+| Code from recipes and packages | yes | never: packages are only read |
+| Repository key | never; a throwaway key per run | yes (`release` environment, after an approval) |
+| Hands on | an artifact, treated as untrusted | the repository |
+
+The sign job has a runner and a checkout of its own, and uses two containers:
+`scripts/merge.sh` downloads the live repository and never has the key, `scripts/sign.sh`
+has the key and no network. `sign.sh` replaces a package's throwaway signature only if the
+package
+
+- belongs to a recipe this run was to build, at the version the recipe has on `main`;
+- is for this architecture and named after its own name and version;
+- has contents that match the hash in its signed part;
+
+and only if each recipe built gave its main package. A package from the live repository or
+the cache must already carry the repository's signature. Anything else fails the publish,
+and nothing is deployed. `scripts/test-sign.sh` checks all of this with made-up keys, and
+that no other job in the workflows has the key (the `build` workflow runs it).
+
+What this doesn't cover: a malicious source or build dependency can still put something bad
+into the package being built, and that gets signed. Pinned sources and the approval are what
+stands against it. What it can't do is take the key and sign more on its own, so the repository
+is clean again with that package's next good version, without a new key for every device.
+
 ## Signing key
 
 One RSA key, `keys/glassine-keys/glassine-20261015.rsa.pub`. The private half exists
 in two places: the `ABUILD_PRIVKEY` secret of the `release` environment and an offline
 backup with the maintainer. Losing it means every device has to be told to trust a new
 key by hand, so: rotate by adding the new public key to `glassine-keys` first, publish,
-and switch the secret only after devices have updated.
+and switch the secret only after devices have updated. If the key may have leaked, that
+isn't enough: devices trust the old key until a `glassine-keys` without it reaches them, so
+take the old public key out as soon as they have the new one, and say so publicly.
+
+The secret stays in the `release` environment. Don't make it a repository or organization
+secret: every job could read it then, builds included.
 
 ## License
 

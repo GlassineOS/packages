@@ -1,9 +1,12 @@
-# Publish: for each architecture (aarch64, armv7, x86_64), build the changed packages signed
-# with the repository key, add the packages of the live repository that
-# scripts/retain.sh keeps (earlier versions included, see README "Earlier versions"),
-# index, sign; then deploy both architectures as one site to Pages (pkgs.glassine.org).
-# The signing key is a secret of the "release" environment, which needs an approval
-# (one per architecture job; both wait at the same time). Environments and Pages on
+# Publish: for each architecture (aarch64, armv7, x86_64), build the changed packages
+# (job build), then sign them with the repository key, add the packages of the live
+# repository that scripts/retain.sh keeps (earlier versions included, see README "Earlier
+# versions") and index (job sign); then deploy all architectures as one site to Pages
+# (pkgs.glassine.org).
+# The build runs code from the internet, so it never sees the signing key: that is a secret
+# of the "release" environment, which only the sign job has, on a runner of its own that
+# runs nothing from a recipe or a package. The environment needs an approval (one per
+# architecture, all waiting at the same time), after the builds. Environments and Pages on
 # private repositories need a paid plan, so this starts once the repository is public.
 name: publish
 on:
@@ -132,41 +135,89 @@ jobs:
           done
           echo "any=$any" >> "$GITHUB_OUTPUT"
 
+  # no environment and no secret here, ever: see the top
   build:
     needs: select
     if: needs.select.outputs.any != '' && !inputs.select_only
     strategy:
       matrix:
         include:
-          # CAP: each architecture's share of the 900 MiB site cap (scripts/retain.sh);
-          # the site job checks the sum
           - arch: aarch64
             runner: ubuntu-24.04-arm
-            lock: lock
-            cap: 641728512 # 612 MiB
           # 32-bit ARM, on the same runners (scripts/docker-build.sh)
           - arch: armv7
             runner: ubuntu-24.04-arm
-            lock: lock.armv7
-            cap: 167772160 # 160 MiB
           - arch: x86_64
             runner: ubuntu-24.04
-            lock: lock.x86_64
-            cap: 134217728 # 128 MiB
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 180
-    environment: release
+    env:
+      ARCH: ${{ matrix.arch }}
+      PACKAGES: ${{ needs.select.outputs[matrix.arch] }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       # some of the ARM runners have a processor without 32-bit ARM; emulated only there
       - name: Can this runner run 32-bit ARM?
         id: arm32
-        if: matrix.arch == 'armv7'
+        if: env.PACKAGES != '' && matrix.arch == 'armv7'
         run: docker run --rm --platform linux/arm/v7 alpine:3.24 true || echo "emulate=1" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-qemu-action@v4
         if: steps.arm32.outputs.emulate == '1'
         with:
           platforms: arm
+      - name: Build
+        if: env.PACKAGES != ''
+        run: |
+          want=$ARCH; [ "$ARCH" != armv7 ] || want=aarch64
+          [ "$(uname -m)" = "$want" ] || { echo "::error::runner is $(uname -m), not $want"; exit 1; }
+          echo "$ARCH: $PACKAGES"
+          scripts/docker-build.sh $PACKAGES
+      # kept long enough for the approval, which comes after this job
+      - uses: actions/upload-artifact@v7
+        if: env.PACKAGES != ''
+        with:
+          name: unsigned-${{ matrix.arch }}-${{ github.run_id }}
+          retention-days: 7
+          if-no-files-found: error
+          path: out/
+
+  # The only job with the signing key. It starts from a fresh checkout on a fresh runner and
+  # takes nothing from the build but the packages, which scripts/sign.sh checks. Never add
+  # a step here that runs something a build made or a recipe names. Its actions are pinned to
+  # commits, as they run beside the key. Signing works for any architecture on any runner.
+  sign:
+    needs: [select, build]
+    strategy:
+      matrix:
+        include:
+          # CAP: each architecture's share of the 900 MiB site cap (scripts/retain.sh);
+          # the site job checks the sum
+          - arch: aarch64
+            lock: lock
+            cap: 641728512 # 612 MiB
+          - arch: armv7
+            lock: lock.armv7
+            cap: 167772160 # 160 MiB
+          - arch: x86_64
+            lock: lock.x86_64
+            cap: 134217728 # 128 MiB
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: release
+    env:
+      ARCH: ${{ matrix.arch }}
+      PACKAGES: ${{ needs.select.outputs[matrix.arch] }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.PACKAGES != ''
+        with:
+          name: unsigned-${{ matrix.arch }}-${{ github.run_id }}
+          path: work/unsigned
       # every version a lock of GlassineOS/images main names stays published (stages/*/lock
       # for aarch64, stages/*/lock.<arch> for the others)
       - name: The images locks
@@ -186,7 +237,7 @@ jobs:
           rm -rf work/images
       # the last publish's packages, so a publish doesn't download the whole site again
       # ("published-": the aarch64 cache from before there were two architectures)
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: work/published
           key: published-${{ matrix.arch }}-${{ github.run_id }}
@@ -194,25 +245,21 @@ jobs:
             published-${{ matrix.arch }}-
             ${{ matrix.arch == 'aarch64' && 'published-' || format('published-{0}-', matrix.arch) }}
       # no packages for this architecture: it carries its published repository forward
-      - name: Build, merge with the live repository, index
+      - name: Sign, merge with the live repository, index
         env:
           ABUILD_PRIVKEY: ${{ secrets.ABUILD_PRIVKEY }}
           CAP: ${{ matrix.cap }}
-          ARCH: ${{ matrix.arch }}
-          PACKAGES: ${{ needs.select.outputs[matrix.arch] }}
         run: |
           [ -n "$ABUILD_PRIVKEY" ] || { echo "::error::ABUILD_PRIVKEY missing in the release environment"; exit 1; }
-          want=$ARCH; [ "$ARCH" != armv7 ] || want=aarch64
-          [ "$(uname -m)" = "$want" ] || { echo "::error::runner is $(uname -m), not $want"; exit 1; }
-          echo "$ARCH: ${PACKAGES:-nothing to build}"
-          scripts/docker-build.sh --merge "$REPO_URL/$ARCH" --locks work/locks --cache work/published \
-            $PACKAGES
+          echo "$ARCH: ${PACKAGES:-nothing built}"
+          scripts/docker-sign.sh --arch "$ARCH" --built work/unsigned --merge "$REPO_URL/$ARCH" \
+            --locks work/locks --cache work/published $PACKAGES
           echo "$ARCH: $(du -sh "out/alpine" | cut -f1)"
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: work/published
           key: published-${{ matrix.arch }}-${{ github.run_id }}
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: repo-${{ matrix.arch }}-${{ github.run_id }}
           retention-days: 1
@@ -220,7 +267,7 @@ jobs:
 
   # one site with all architectures (Pages replaces the whole site on each deploy)
   site:
-    needs: build
+    needs: sign
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

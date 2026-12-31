@@ -125,9 +125,11 @@
 pkgname=glassine-deploy
 # 0.20.1 (boot#154): an update leaves out package keys the new base lists as retired; the
 # loader's set is recorded when it came with a newer kernel
-pkgver=0.20.1
-# GlassineOS/boot main (boot#131 to #154)
-_commit=78a38e3b7d090598d4c3f5071b39cdb7b46a4e1e
+# 0.21.0 (boot#155, #156): every display gets the resume picture (HIBERNATE_PICTURE=leave is
+# gone), and hibernating before the healthy mark no longer uses up the loader's starts
+pkgver=0.21.0
+# GlassineOS/boot main (boot#131 to #156)
+_commit=ef77eb83aac5f4a0597d7066d96309c5bbfbe9e0
 pkgrel=0
 pkgdesc="GlassineOS deployments: read-only bases, tried updates, reset, hibernation"
 url="https://github.com/GlassineOS/boot"
@@ -197,5 +199,5 @@ _bootimg() {
 }
 
 sha512sums="
-0590998b74b8c65666af45c1cfdd1ef9c21e4375f0cc377104f476d7ffdc3245dd1a9951ec04bb73bf0fc8e85d16c84242b993bf0b75f5c9b79112d97b7cda4b  boot-78a38e3b7d090598d4c3f5071b39cdb7b46a4e1e.tar.gz
+dcb0eb81e01d853eb2f76438a0a72183dc1900d6ec1befad085f353c158aae565ad8eb993e9f8689926afd9f6fb0caeb71a2cad0747c692b800d9cb1679c1060  boot-ef77eb83aac5f4a0597d7066d96309c5bbfbe9e0.tar.gz
 "

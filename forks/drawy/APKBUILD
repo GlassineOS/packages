@@ -1,14 +1,14 @@
 # Contributor: team/kde <bribbers@disroot.org>
 # Maintainer: Moritz Meißelbach <moritz@glassine.org>
-# Drawy, KDE's whiteboard, for a pen and an e-ink screen: GlassineOS/drawy, branch
+# Drawy Ink (org.glassine.DrawyInk), KDE's whiteboard for a pen and an e-ink screen: GlassineOS/drawy, branch
 # glassine/1.1.0 (Drawy 1.1.0 with our changes, see its GLASSINE.md), built with Alpine's
 # recipe (community/drawy in edge; v3.24 has none) under Alpine's name.
 # Not published for x86_64 (arches/x86_64 doesn't list it).
 pkgname=drawy
 pkgver=1.1.0
-_commit=748c399654ef995f2be887cf2c96bb967bf95f64
+_commit=134ff3b01363b70ab1b5097241adcc464675b936
 pkgrel=1
-pkgdesc="Your handy, infinite brainstorming tool!"
+pkgdesc="Drawy Ink, KDE's whiteboard with pen ink on e-ink screens"
 url="https://github.com/GlassineOS/drawy"
 arch="aarch64 x86_64"
 license="BSD-2-Clause AND BSD-3-Clause AND GPL-2.0-or-later AND GPL-3.0-or-later AND LGPL-2.0-or-later AND MIT"
@@ -28,6 +28,7 @@ makedepends="
 	qt6-qttools-dev
 	samurai
 	syntax-highlighting-dev
+	wayland-dev
 	"
 checkdepends="font-dejavu"
 subpackages="
@@ -60,5 +61,5 @@ package() {
 }
 
 sha512sums="
-9e03a4f15d05386666e1d0c884264d5f6dee34848ff5b932a6b389e1793c670e7cc79e1fcc0e5cb89dfc368cac408b1bcf6574c55bff646a6f5a03d7fe8fafdc  drawy-748c399654ef995f2be887cf2c96bb967bf95f64.tar.gz
+d84152e988665beea8f377d12b251c85810e522dd7f1a265883a2e7270bd9e226680cb81ce2feb2e4a2a6ac141b3420e34390911f34e43c2c10403f350c50457  drawy-134ff3b01363b70ab1b5097241adcc464675b936.tar.gz
 "

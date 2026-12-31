@@ -16,7 +16,7 @@
 set -eu
 [ $# = 2 ] || { echo "usage: $0 ARCH URL" >&2; exit 2; }
 arch=$1 url=$2
-[ -z "${ABUILD_PRIVKEY:-}" ] || { echo "$0: the signing key doesn't belong here" >&2; exit 1; }
+[ -z "${ABUILD_PRIVKEY:-}${ABUILD_PRIVKEY_2:-}" ] || { echo "$0: the signing key doesn't belong here" >&2; exit 1; }
 tmp=$(mktemp -d)
 # also after a failure, or the next run on this checkout can't clean up
 trap 'chown -R "$(stat -c %u:%g /work)" /work' EXIT

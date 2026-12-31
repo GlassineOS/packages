@@ -32,11 +32,12 @@ mkdir -p "$T/tree/scripts" "$T/tree/keys/glassine-keys" "$T/tree/work/sign/tools
 cp "$P/scripts/sign.sh" "$T/tree/scripts/"
 # sign.sh installs its tools from files; here they are installed already, so any will do
 (cd "$T/tree/work/sign/tools" && apk fetch -q abuild)
-for k in repo throwaway stranger; do
+for k in repo next throwaway stranger; do
 	openssl genrsa -out "$T/k/$k.rsa" 2048 2> /dev/null
 	openssl rsa -in "$T/k/$k.rsa" -pubout -out "$T/k/$k.rsa.pub" 2> /dev/null
 done
 cp "$T/k/repo.rsa.pub" "$T/tree/keys/glassine-keys/"
+echo "ABUILD_PRIVKEY repo 1-r0" > "$T/tree/keys/signing"
 recipe() { mkdir -p "$T/tree/$1"; printf 'pkgname=%s\npkgver=%s\npkgrel=%s\n' "${1#*/}" "$2" "$3" > "$T/tree/$1/APKBUILD"; }
 recipe glassine/tool 2.1 3
 recipe glassine/other 1 0
@@ -58,8 +59,8 @@ pkg() {
 }
 B=$T/tree/work/sign/built L=$T/tree/work/sign/published
 reset() { rm -rf "$B" "$L" "$T/out"; mkdir -p "$B" "$L" "$T/out"; pkg "$B" throwaway tool 2.1-r3; }
-KEY=repo
-run() { (cd / && ABUILD_PRIVKEY=$(cat "$T/k/$KEY.rsa") BRANCH=test OUT=$T/out sh "$T/tree/scripts/sign.sh" "$arch" "$@") > "$T/log" 2>&1; }
+KEY=repo KEY2=
+run() { (cd / && ABUILD_PRIVKEY=$(cat "$T/k/$KEY.rsa") ABUILD_PRIVKEY_2=$([ -z "$KEY2" ] || cat "$T/k/$KEY2.rsa") BRANCH=test OUT=$T/out sh "$T/tree/scripts/sign.sh" "$arch" "$@") > "$T/log" 2>&1; }
 good() { d=$1; shift; if run "$@"; then ok "$d"; else fail "$d: $(tail -n 3 "$T/log")"; fi; }
 # refuses DESCRIPTION MESSAGE DIR...: it fails, for the reason meant, and makes no index
 refuses() {
@@ -131,5 +132,47 @@ refuses "an old published package as a new version" "holds lib" glassine/tool
 reset; pkg "$L" repo tool 2.1-r3
 refuses "built and published at once" "both built and published" glassine/tool
 reset; KEY=stranger
-refuses "a key that isn't the repository's" "matches no key" glassine/tool
+refuses "a key that isn't the repository's" "is not repo, the key keys/signing says" glassine/tool
+
+# a key change: the old key alone, then both, then the new one alone
+KEY=repo KEY2=next
+signed() { tar -tzf "$1" 2> /dev/null | grep '^\.SIGN' | sed 's/^\.SIGN\.RSA\.//; s/\.rsa\.pub$//' | sort | tr '\n' ' '; }
+sigs() { if [ "$(signed "$2")" = "$3" ]; then ok "$1"; else fail "$1: signed by '$(signed "$2")'"; fi; }
+mkdir "$T/newtrust"; cp "$T/k/next.rsa.pub" "$T/newtrust/"
+reset
+good "a second secret that keys/signing doesn't name" glassine/tool
+sigs "... isn't used" "$T/out/tool-2.1-r3.apk" "repo "
+echo "ABUILD_PRIVKEY_2 next 1-r1" >> "$T/tree/keys/signing"
+reset
+refuses "a key in keys/signing without its public half" "no keys/glassine-keys/next.rsa.pub" glassine/tool
+cp "$T/k/next.rsa.pub" "$T/tree/keys/glassine-keys/"
+reset; KEY2=
+refuses "a key in keys/signing whose secret is missing" "ABUILD_PRIVKEY_2 is not set" glassine/tool
+reset; KEY2=stranger
+refuses "a second secret that is another key" "is not next" glassine/tool
+reset; KEY2=next; pkg "$L" repo tool 2.1-r2
+good "both keys: signs" glassine/tool
+for f in tool-2.1-r3.apk tool-2.1-r2.apk APKINDEX.tar.gz; do
+	sigs "$f has both signatures" "$T/out/$f" "next repo "
+	if trusted "$T/out/$f" && trusted "$T/out/$f" "$T/newtrust"; then ok "... and either is enough"; else fail "$f: one key isn't enough"; fi
+done
+for k in trust newtrust; do
+	rm -rf "$T/root" "$T/repo"; mkdir -p "$T/root" "$T/repo"; cp -r "$T/out" "$T/repo/$arch"
+	if apk add -q --root "$T/root" --initdb --arch "$arch" --no-network --keys-dir "$T/$k" --repositories-file /dev/null \
+		--repository "$T/repo" tool > "$T/log" 2>&1; then ok "apk installs it with only $k"; else fail "apk add with $k: $(tail -n 3 "$T/log")"; fi
+done
+# the old key goes; what is published has both signatures, as the step before left it
+mkdir "$T/both"; cp "$T/out"/tool-*.apk "$T/both/"
+rm "$T/tree/keys/glassine-keys/repo.rsa.pub"
+echo "ABUILD_PRIVKEY_2 next 1-r1" > "$T/tree/keys/signing"
+reset; cp "$T/both/tool-2.1-r2.apk" "$L/"
+good "the new key alone, the old secret still there" glassine/tool
+for f in tool-2.1-r3.apk tool-2.1-r2.apk APKINDEX.tar.gz; do
+	sigs "$f has only the new signature" "$T/out/$f" "next "
+	if trusted "$T/out/$f"; then fail "$f: the old key still does"; else ok "... the old key isn't enough"; fi
+done
+reset; pkg "$L" repo lib 1-r0
+refuses "a package only the retired key signed" "doesn't verify" glassine/tool
+: > "$T/tree/keys/signing"; reset
+refuses "no key at all" "names no key" glassine/tool
 [ "$fails" = 0 ]

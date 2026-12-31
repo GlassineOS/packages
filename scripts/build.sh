@@ -17,7 +17,7 @@ set -eu
 
 BRANCH=v3.24
 [ $# -gt 0 ] || { echo "usage: $0 DIR..." >&2; exit 2; }
-[ -z "${ABUILD_PRIVKEY:-}" ] || { echo "$0: builds never get the signing key, unset ABUILD_PRIVKEY" >&2; exit 1; }
+[ -z "${ABUILD_PRIVKEY:-}${ABUILD_PRIVKEY_2:-}" ] || { echo "$0: builds never get a signing key, unset ABUILD_PRIVKEY and ABUILD_PRIVKEY_2" >&2; exit 1; }
 
 cd /src
 arch=$(apk --print-arch)

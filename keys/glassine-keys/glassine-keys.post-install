@@ -1,4 +1,12 @@
 #!/bin/sh
+# A retired key goes, whoever put it there: an older image, a copy from the system before.
+while read -r sum _; do
+	case "$sum" in '' | '#'*) continue ;; esac
+	for k in /etc/apk/keys/*; do
+		[ -f "$k" ] && [ "$(sha256sum < "$k" | cut -d ' ' -f 1)" = "$sum" ] && rm -f "$k"
+	done
+done < /usr/share/glassine/retired-apk-keys
+
 # One GlassineOS repository line, the one this package ships: it takes the place of the
 # first GlassineOS line of any Alpine release (so a release change moves the system to
 # the new repository), other GlassineOS lines go, and it is added if there was none.

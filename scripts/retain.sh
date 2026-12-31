@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Which packages of the published repository the next publish keeps beside the ones it
-# builds now (scripts/build.sh --merge). The repository keeps earlier versions, so an
+# builds now (scripts/merge.sh). The repository keeps earlier versions, so an
 # image whose lock names one (GlassineOS/images, stages/*/lock) still builds after a
 # newer version is published; only a lock refresh moves the lock.
 #

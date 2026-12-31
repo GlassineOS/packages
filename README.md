@@ -46,7 +46,7 @@ written by `scripts/site.sh`, says the same.
 | `keys/` | `glassine-keys`: the repository's public signing key + the repository line |
 | `device/` | device packages (`device-onyx-noteair`, …; kernels are built by the `images` stages, not packaged) |
 | `glassine/` | our own software |
-| `forks/` | patched upstream software, renamed and installed beside the original (`sway-glassine` installs `/usr/bin/sway-glassine`, Alpine's `sway` stays), or an Alpine recipe rebuilt with our patches under Alpine's names (`mesa`); also one package of our own, `mesa-flatpak-glassine`, which ships the Flatpak GL extension bundles (see Flatpak GL extension below) |
+| `forks/` | patched upstream software, renamed and installed beside the original (`sway-glassine` installs `/usr/bin/sway-glassine`, Alpine's `sway` stays), or an Alpine recipe rebuilt with our patches under Alpine's names (`mesa`, `koreader`) or from our fork (`drawy`, which v3.24 doesn't have); also one package of our own, `mesa-flatpak-glassine`, which ships the Flatpak GL extension bundles (see Flatpak GL extension below) |
 | `flatpak/` | Flatpak builds that devices get through a package here (see below) |
 | `arches/` | `armv7`, `x86_64`: the recipes published for each (see above) |
 | `scripts/` | build, pin, changed, docker-build, retain (which published versions stay) and site (landing page) scripts, see Building and CI |

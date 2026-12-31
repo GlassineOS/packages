@@ -4,7 +4,7 @@
 # Signing key).
 pkgname=glassine-keys
 pkgver=1
-pkgrel=2
+pkgrel=3
 pkgdesc="GlassineOS package repository signing keys"
 url="https://github.com/GlassineOS/packages"
 arch="noarch"
@@ -12,7 +12,7 @@ license="GPL-2.0-or-later"
 options="!check"
 install="$pkgname.post-install $pkgname.post-upgrade $pkgname.pre-deinstall"
 _branch=v3.24
-_keys="glassine-20261015.rsa.pub"
+_keys="glassine-20261015.rsa.pub glassine-20261231.rsa.pub"
 source="$_keys retired-keys"
 
 package() {
@@ -26,5 +26,6 @@ package() {
 }
 sha512sums="
 f6883df62468e95bdbd30f79a4bd272f0e3c4c02f2e1f241705eff91d99193f8c74e2884b3502c317f934089717ac2b8907f7398d9d69ca026cdc49745bb1754  glassine-20261015.rsa.pub
+2985bf89cd49372b34502a094d9d1671b4f030d4db725c1e4538362d5c999a497f1cd403c3d2371922e7065ce7e1ecdb7575426e7bff928376eba7fbab89ae69  glassine-20261231.rsa.pub
 4742a989794c56537b766db4cea99b3ede01f1f7fee76bfba50120c0d85a22839765ac2b13c9c0faf1ae73fddf759ffa6b4c0e4276b9943bde37de9ef290dbbb  retired-keys
 "

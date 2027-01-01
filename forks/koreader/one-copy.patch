@@ -1,0 +1,93 @@
+KOReader runs once: a second start hands its book to the running copy and ends (one-copy.c).
+Before, each start was a further window, two copies could hold one book open, and the desktop
+couldn't tell that KOReader was open: its window is called luajit, which the desktop entry
+didn't say. The entry now says that, and that there is one main window.
+
+The book arrives as SDL's dropped file. Upstream reloads the book when it is the one that is
+open; it stays as it is here. A book opened over another one goes through showReader, which
+closes the other one.
+
+diff --git a/base/ffi/SDL3.lua b/base/ffi/SDL3.lua
+index c12a7c4..308d790 100644
+--- a/base/ffi/SDL3.lua
++++ b/base/ffi/SDL3.lua
+@@ -89,6 +89,7 @@ bool SDL_GetWindowSizeInPixels(SDL_Window *, int *, int *);
+ void SDL_FlushEvent(uint32_t);
+ void SDL_PumpEvents(void);
+ void SDL_Delay(uint32_t);
++bool SDL_PushEvent(void *);
+ int wayland_pixels_open(void *, void *, void *, int);
+ int wayland_pixels_show(const uint8_t *, int, int, int, int, int, int, int, int, int, int, int);
+ void wayland_pixels_hint(int);
+@@ -234,6 +235,10 @@ function S.open(w, h, x, y)
+ 
+     SDL.SDL_SyncWindow(S.screen)
+ 
++    -- Books from further starts of KOReader (reader.lua) arrive as dropped files.
++    local one_copy = package.loaded["one_copy"]
++    if one_copy then one_copy.one_copy_listen(ffi.cast("void *", SDL.SDL_PushEvent)) end
++
+     -- Disable TextInput until we enable it.
+     -- Also see <https://github.com/slouken/SDL/commit/c0f9a3d814a815ec6e2822d7fd2e8648df79f7b9>.
+     S:stopTextInput()
+diff --git a/frontend/device/sdl/device.lua b/frontend/device/sdl/device.lua
+index 948043f..8ef8be1 100644
+--- a/frontend/device/sdl/device.lua
++++ b/frontend/device/sdl/device.lua
+@@ -293,7 +293,12 @@ function Device:init()
+                 local dropped_file_path = ev.value
+                 if dropped_file_path and dropped_file_path ~= "" then
+                     local ReaderUI = require("apps/reader/readerui")
+-                    ReaderUI:doShowReader(dropped_file_path)
++                    -- the book that is open stays as it is
++                    local ffiUtil = require("ffi/util")
++                    local open = ReaderUI.instance and ReaderUI.instance.document
++                    if not (open and ffiUtil.realpath(open.file) == ffiUtil.realpath(dropped_file_path)) then
++                        ReaderUI:showReader(dropped_file_path)
++                    end
+                 end
+             elseif ev.code == SDL.SDL.SDL_EVENT_WINDOW_RESIZED then
+                 device_input.device.screen.resize(device_input.device.screen, ev.value.data1, ev.value.data2)
+diff --git a/platform/linux/koreader.desktop b/platform/linux/koreader.desktop
+index b069f78..0a676c8 100644
+--- a/platform/linux/koreader.desktop
++++ b/platform/linux/koreader.desktop
+@@ -4,6 +4,8 @@ Comment=Ebook reader
+ Exec=koreader %u
+ Icon=rocks.koreader.KOReader
+ Terminal=false
++StartupWMClass=luajit
++SingleMainWindow=true
+ Type=Application
+ Categories=Graphics;
+ MimeType=application/epub+zip;application/fb2;application/fb3;application/msword;application/oxps;application/pdf;application/rtf;application/tcr;application/vnd.amazon.mobi8-ebook;application/vnd.comicbook+tar;application/vnd.comicbook+zip;application/vnd.ms-htmlhelp;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.palm;application/x-cbz;application/x-chm;application/x-fb2;application/x-fb3;application/x-mobipocket-ebook;application/x-tar;application/xhtml+xml;application/xml;application/zip;image/djvu;image/gif;image/jp2;image/jpeg;image/jxr;image/png;image/svg+xml;image/tiff;image/vnd.djvu;image/vnd.ms-photo;image/x-djvu;image/x-portable-arbitrarymap;image/x-portable-bitmap;text/html;text/plain;
+diff --git a/reader.lua b/reader.lua
+index 0316af7..c8a7030 100755
+--- a/reader.lua
++++ b/reader.lua
+@@ -153,6 +153,25 @@ while argidx <= #ARGV do
+     end
+ end
+ 
++-- One copy per session: if KOReader runs already it opens the book, and this start ends.
++-- (one-copy.c; the running copy listens once its window is there, see ffi/SDL3.lua)
++do
++    local ffi = require("ffi")
++    ffi.cdef[[
++    int one_copy_start(const char *);
++    void one_copy_listen(void *);
++    ]]
++    local ok, lib = pcall(ffi.load, "libs/libkoreader-one-copy.so")
++    if ok then
++        local path = file and require("ffi/util").realpath(file) or ""
++        if lib.one_copy_start(path) == 1 then
++            io.write(" [*] KOReader is open already, handed over\n")
++            os.exit(0)
++        end
++        package.loaded["one_copy"] = lib
++    end
++end
++
+ -- Setup device
+ local Device = require("device")
+ 

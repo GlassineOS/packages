@@ -117,7 +117,7 @@ static const char *CONF = "/etc/glassine/power.conf";
 #define LIGHT_RUN "/run/glassine-light"
 #define ZONEINFO "/usr/share/zoneinfo/"
 #define GRACE_MS 1500
-#define MAXDEV 16
+#define MAXDEV 64                       /* (a PC has twenty and more: sound jacks, a cover's parts) */
 #define MAXWAKE 8
 /* a suspend that came back sooner than this did nothing; after so many in a row, pause */
 #define QUICK_MS 2000
@@ -222,6 +222,7 @@ static struct {
     char hook[160];
     int hook_s;
     int on_charger;                     /* suspend with a charger online too */
+    int portable;                       /* without a battery: no sleep but the menu's (R17) */
 } hw = { .rtc = RTC_ALARM, .hook_s = 5 };
 
 static void load_hw(void)
@@ -259,6 +260,7 @@ static void load_hw(void)
 #undef KEY
         else if (!strcmp(k, "light_current")) hw.current = atoi(v);
         else if (!strcmp(k, "sleep_on_charger")) hw.on_charger = atoi(v) == 1;
+        else if (!strcmp(k, "sleep_needs_battery")) hw.portable = atoi(v) == 1;
         else if (!strcmp(k, "sleep_stats_hz")) hw.stats_hz = atol(v);
         else if (!strcmp(k, "sleep_hook_timeout")) hw.hook_s = atoi(v) < 1 ? 1 : atoi(v) > 30 ? 30 : atoi(v);
         else if (!strcmp(k, "wake_irq")) {
@@ -489,6 +491,13 @@ static int supply_find(int battery, int (*ok)(const char *), char *out, size_t n
     }
     if (d) closedir(d);
     return found;
+}
+
+/* may the key, the cover and idle put this machine to sleep: a desktop PC's don't */
+static int sleeps_itself(void)
+{
+    char name[128];
+    return !hw.portable || supply_find(1, NULL, name, sizeof name);
 }
 
 static int supply_online(const char *name)
@@ -963,7 +972,9 @@ static const char *drain_inputs(void)
     for (int i = 0; i < ninputs; i++)
         while ((k = read(inputs[i].fd, ev, sizeof ev)) > 0)
             for (int j = 0; j < (int)(k / sizeof *ev); j++) {
-                if (inputs[i].power && ev[j].type == EV_KEY && ev[j].code == KEY_POWER && ev[j].value == 1) woke = "power key";
+                if (inputs[i].power && ev[j].type == EV_KEY &&
+                    /* ACPI's button says KEY_WAKEUP for the press that ended a suspend */
+                    (ev[j].code == KEY_POWER || ev[j].code == KEY_WAKEUP) && ev[j].value == 1) woke = "power key";
                 if (inputs[i].cover && ev[j].type == EV_SW && ev[j].code == SW_LID && ev[j].value == 0) woke = "cover";
             }
     return woke;
@@ -1344,10 +1355,10 @@ int main(int argc, char **argv)
                     int power = inputs[i].power && ev[j].type == EV_KEY && ev[j].code == KEY_POWER && ev[j].value == 1;
                     int closed = inputs[i].cover && ev[j].type == EV_SW && ev[j].code == SW_LID && ev[j].value == 1;
                     if (now_ms() - awake_since > GRACE_MS && ((power && cf.power_key) || (closed && cf.cover)))
-                        go = power ? "power key" : "cover";
+                        go = sleeps_itself() ? power ? "power key" : "cover" : NULL;
                 }
         }
-        if (!go && cf.idle_min > 0 && now_ms() - last_input > (int64_t)cf.idle_min * MINUTE * 1000) {
+        if (!go && cf.idle_min > 0 && sleeps_itself() && now_ms() - last_input > (int64_t)cf.idle_min * MINUTE * 1000) {
             /* /run/glassine-no-sleep: a root job that must finish (glassine-setup-apply holds it) */
             const char *no = usb_online() ? "USB connected" : audio_playing() ? "audio playing" :
                              access(rp("/run/glassine-no-sleep"), F_OK) == 0 ? "/run/glassine-no-sleep" : NULL;

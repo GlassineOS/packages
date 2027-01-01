@@ -4,14 +4,14 @@
 # Hibernate; hibernate_after_min, three days of sleep by default) and the front light,
 # also the managed one (power.conf). Spec, and the hardware file a device's package
 # ships: README.md. The source is here, next to this recipe.
-# armv7 only: the Note Air (aarch64) still has its own, in device-onyx-noteair, until the
+# armv7 and x86_64: the Note Air (aarch64) still has its own, in device-onyx-noteair, until the
 # switch to this one has been tried on it.
 pkgname=glassine-powerd
-pkgver=1.0.0
+pkgver=1.1.0
 pkgrel=0
 pkgdesc="GlassineOS sleep policy and front light"
 url="https://github.com/GlassineOS/packages"
-arch="armv7"
+arch="armv7 x86_64"
 license="GPL-2.0-or-later"
 makedepends="linux-headers"
 source="glassine-powerd.c
@@ -144,7 +144,7 @@ package() {
 	install -Dm755 "$srcdir"/glassine-powerd.initd "$pkgdir"/etc/init.d/glassine-powerd
 }
 sha512sums="
-de98c8cadcc333642c9ec714d2794e094dfba385cffe563a522f2ebb714b211838999c205f6a4f128a2432c298e9399d64dd1649943f148eb97112f5fe01a8bd  glassine-powerd.c
+d55891d15eb2c2877b280a7785e89060d1c399639314931bd6a196374e44584e05c4294ed5bed465629edadee50ca4dfa7b947941164106a50606f1605f9fffc  glassine-powerd.c
 ebad1a3c0674d587a22c037b89d4cb2ce6d717ac96158cc84dd4c92e1076168ae3b7c05d9b1a8b316f6b524322602ce8f0dc33b5daaa94e710cf33ff4eb7765a  glassine-powerd.initd
-1db4a08cfc4a4817d511977f3df04f746f461d5ac5b559c468510b7be15b3f297b648bbc745db559f49437a5b1eef018712f23e800b8890a540310ebf915c3c0  powerd-test.sh
+bf08008721f9a78881df2d3757c1511a3c459ee67173b5306eff21ec6117abf91d333ebf4b5a4e43ce70db1dce61092a20b0bc02b432f1baf3008ddf18646760  powerd-test.sh
 "

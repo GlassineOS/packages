@@ -1,0 +1,60 @@
+# Maintainer: Moritz Meißelbach <moritz@glassine.org>
+# Circles, from GlassineOS/circles: people who sit together link their accounts and send each
+# other doodles over the local network.
+#   glassine-circles-service  one for each session, started by /etc/glassine/sway.d/60-circles.conf
+#   glassine-circles-app      the window and its launcher entry
+# A first version for trying out: nobody who knows cryptography has reviewed it (its README).
+pkgname=glassine-circles
+pkgver=0_git20270101
+# GlassineOS/circles main
+_commit=20fc88eb4e3ea764602b2c06275a97ab8de72c95
+pkgrel=0
+pkgdesc="Link people's devices on the local network and send each other doodles"
+url="https://github.com/GlassineOS/circles"
+arch="aarch64 armv7 x86_64"
+license="GPL-2.0-or-later AND OFL-1.1"
+depends="glassine-ui>=1.9.0"
+makedepends="
+	cairo-dev
+	cargo
+	fontconfig-dev
+	git
+	glassine-ui-dev>=1.9.0
+	glib-dev
+	librsvg-dev
+	libseccomp-dev
+	libxkbcommon-dev
+	pango-dev
+	python3
+	wayland-dev
+	"
+# the crates (and the UI library's Rust binding, a git dependency)
+options="net"
+source="circles-$_commit.tar.gz::$url/archive/$_commit.tar.gz"
+builddir="$srcdir/circles-$_commit"
+
+prepare() {
+	default_prepare
+	cargo fetch --locked
+}
+
+build() {
+	export CARGO_NET_OFFLINE=true
+	make PREFIX=/usr build
+}
+
+# The protocol and the store, on the processor the package is for. The window's tests need
+# fonts and run in the circles repository's CI, as do those with a network.
+check() {
+	export CARGO_NET_OFFLINE=true
+	cargo test --release --locked -p glassine-circles-core -p glassine-circles-service
+}
+
+package() {
+	export CARGO_NET_OFFLINE=true
+	make PREFIX=/usr DESTDIR="$pkgdir" install
+}
+
+sha512sums="
+dbc427273e41273182c6826c4c18ad5c4c8c953bfd8a28b7150e83e6669beb68178b53a0172736ea8b6b87bd63960a5c297c62f5e895a2301d701711f6b3fb11  circles-20fc88eb4e3ea764602b2c06275a97ab8de72c95.tar.gz
+"

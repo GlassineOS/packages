@@ -1,6 +1,6 @@
 # glassine-powerd: sleep policy and front light
 
-One service for GlassineOS devices that sleep (the Tolino Vision 3 HD so far): suspend on the power key, the cover
+One service for GlassineOS devices that sleep (the Tolino Vision 3 HD and PCs so far): suspend on the power key, the cover
 and idle, hibernation, and the front light. What a device has is found in sysfs; what
 can't be found there is in a small hardware file that the device's package ships. The
 generic source names no device.
@@ -32,6 +32,9 @@ service `glassine-powerd`, its log `/var/log/glassine-powerd.log`.
 9. **On the charger.** On a device whose kernel suspends while charging, the power key and
    the cover sleep it plugged in too, and plugging or unplugging leaves it asleep.
 
+10. **A PC.** A laptop or tablet sleeps and wakes as above. A desktop PC (no battery)
+   doesn't sleep by itself, and its power button stays with whoever had it (acpid).
+
 ## Rules
 
 Sleep and wake:
@@ -55,6 +58,11 @@ Sleep and wake:
   the names is there, it is the person's when the input devices delivered a `KEY_POWER`
   press or `SW_LID` = 0 (waited for up to 300 ms after the resume). A charger is seen by
   its `online` file either way.
+- **R16** ACPI's power button sends `KEY_WAKEUP` after every resume, whatever woke the
+  machine. It ends a sleep, unless the service's own alarm was due or the suspend was
+  refused. Awake it means nothing.
+- **R17** With `sleep_needs_battery=1` and no battery in the machine, the power key, the
+  cover and idle don't sleep it; `SIGUSR1` and `SIGUSR2` do.
 - **R5** With neither named interrupts nor an input device for the power key or cover,
   there is no suspend: nothing could end it.
 
@@ -121,13 +129,14 @@ What the hook must do:
 | `sleep_stats_dir`, `sleep_stats`, `sleep_stats_hz` | low-power statistics files (comma-separated names) and their tick rate, for the log | none |
 | `usb_rebind_driver`, `usb_rebind_device` | USB glue that is detached and bound again around a sleep (both) | USB is left alone |
 | `sleep_on_charger` | `1`: suspend with a charger online too (R2) | `0`: not with a charger |
+| `sleep_needs_battery` | `1`: a machine without a battery sleeps only when asked (R17) | `0` |
 | `rtc_alarm` | the `wakealarm` file | `/sys/class/rtc/rtc0/wakealarm` |
 | `sleep_hook`, `sleep_hook_timeout` | the sleep picture program (R12, R13) | no hook, 5 s |
 
 ## The Note Air
 
 It still has its own service in `device/device-onyx-noteair`, and this package is built for
-armv7 only. It moves here in a later update, once it has been tried on the device.
+armv7 and x86_64 only. It moves here in a later update, once it has been tried on the device.
 
 ## Tests
 

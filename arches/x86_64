@@ -5,6 +5,7 @@
 # no list and builds every recipe whose arch= allows it.
 keys/glassine-keys
 glassine/glassine-deploy
+glassine/glassine-powerd
 glassine/glassine-reboot
 glassine/gspl-encode
 glassine/glassine-pim

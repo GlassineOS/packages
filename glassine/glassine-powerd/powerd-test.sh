@@ -182,6 +182,39 @@ ev 0 1 116 2; ev 0 1 116 0; power; sleep 2.5
 : > "$R/sys/power/state"; power; until_ 3 logged 'sleep (power key)' 2; asleep
 power; awake 2
 
+# a PC: ACPI's button says KEY_WAKEUP (143) for the waking press, and there are more
+# input devices than an e-reader has
+CASE="a wake-up key"
+reader; put $usb 1; printf 'sleep_on_charger=1\nsleep_needs_battery=1\n' > "$T/hw"
+for i in $(seq 20 50); do mkfifo "$R/dev/input/event$i"; done
+exec 7<>"$R/dev/input/event20"
+start 'idle_sleep_min=0\n'
+ev 0 1 143 1; ev 0 1 143 0; sleep 1; ! logged 'sleep (' || fail "a wake-up key sleeps"
+power; until_ 3 logged 'sleep (power key)'; asleep; sleep 1
+ev 0 1 143 1; ev 0 1 143 0; awake 1; logged 'woken by a wake-up key' || fail "not woken"
+
+# ACPI sends it after every resume: an alarm of our own (due all the time here, and put
+# off on the charger) and a refused suspend are nobody's press
+CASE="a wake-up key after an alarm"
+reader; put $usb 1; echo sleep_on_charger=1 > "$T/hw"
+printf '#!/bin/sh\nexit 0\n' > "$R/usr/sbin/glassine-hibernate"; chmod +x "$R/usr/sbin/glassine-hibernate"
+start 'idle_sleep_min=0\nhibernate_after_min=1\n'
+power; asleep; sleep 1; ev 0 1 143 1; ev 0 1 143 0; sleep 3; ! logged 'woken' || fail "an alarm wakes"
+power; awake 1; logged 'woken by power key' || fail "not woken"
+
+CASE="a wake-up key after a refused suspend"
+reader; rm "$R/sys/power/state"; mkdir "$R/sys/power/state"; start 'idle_sleep_min=0\n'
+power; until_ 8 logged 'suspend refused (1)'
+ev 0 1 143 1; ev 0 1 143 0; sleep 3; ! logged 'woken' || fail "a refused suspend wakes"
+rmdir "$R/sys/power/state"; : > "$R/sys/power/state"
+power; awake 1 12; logged 'woken by power key' || fail "not woken"
+
+CASE="no battery"
+reader; rm -r "$R/sys/class/power_supply/rn5t618-battery"; echo sleep_needs_battery=1 > "$T/hw"
+start 'idle_sleep_min=1\n'
+power; lid 1; sleep 12; ! logged 'sleep (' && is sys/power/state '' || fail "a desktop PC sleeps"
+kill -USR1 $P; until_ 3 logged 'sleep (menu)'; asleep; power; awake 1
+
 CASE="refused suspend"
 reader; rm "$R/sys/power/state"; mkdir "$R/sys/power/state"; start 'idle_sleep_min=0\n'
 power; until_ 8 logged 'suspend refused (1)'

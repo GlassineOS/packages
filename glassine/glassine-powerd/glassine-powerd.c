@@ -117,7 +117,7 @@ static const char *CONF = "/etc/glassine/power.conf";
 #define LIGHT_RUN "/run/glassine-light"
 #define ZONEINFO "/usr/share/zoneinfo/"
 #define GRACE_MS 1500
-#define MAXDEV 16
+#define MAXDEV 64                       /* (a PC has twenty and more: sound jacks, a cover's parts) */
 #define MAXWAKE 8
 /* a suspend that came back sooner than this did nothing; after so many in a row, pause */
 #define QUICK_MS 2000
@@ -222,6 +222,7 @@ static struct {
     char hook[160];
     int hook_s;
     int on_charger;                     /* suspend with a charger online too */
+    int portable;                       /* without a battery: no sleep but the menu's (R17) */
 } hw = { .rtc = RTC_ALARM, .hook_s = 5 };
 
 static void load_hw(void)
@@ -259,6 +260,7 @@ static void load_hw(void)
 #undef KEY
         else if (!strcmp(k, "light_current")) hw.current = atoi(v);
         else if (!strcmp(k, "sleep_on_charger")) hw.on_charger = atoi(v) == 1;
+        else if (!strcmp(k, "sleep_needs_battery")) hw.portable = atoi(v) == 1;
         else if (!strcmp(k, "sleep_stats_hz")) hw.stats_hz = atol(v);
         else if (!strcmp(k, "sleep_hook_timeout")) hw.hook_s = atoi(v) < 1 ? 1 : atoi(v) > 30 ? 30 : atoi(v);
         else if (!strcmp(k, "wake_irq")) {
@@ -489,6 +491,13 @@ static int supply_find(int battery, int (*ok)(const char *), char *out, size_t n
     }
     if (d) closedir(d);
     return found;
+}
+
+/* may the key, the cover and idle put this machine to sleep: a desktop PC's don't */
+static int sleeps_itself(void)
+{
+    char name[128];
+    return !hw.portable || supply_find(1, NULL, name, sizeof name);
 }
 
 static int supply_online(const char *name)
@@ -953,8 +962,12 @@ static void scan_inputs(void)
     if (dir) closedir(dir);
 }
 
+/* ACPI's power button says KEY_WAKEUP after every resume, whatever woke the machine, and
+ * after an attempt that was given up */
+static const char WAKE_KEY[] = "a wake-up key";
+
 /* read away what the inputs have queued; during a sleep this says what woke us: a power
- * key press or the cover opening */
+ * key press or the cover opening, else WAKE_KEY: somebody, or an alarm */
 static const char *drain_inputs(void)
 {
     const char *woke = NULL;
@@ -964,6 +977,7 @@ static const char *drain_inputs(void)
         while ((k = read(inputs[i].fd, ev, sizeof ev)) > 0)
             for (int j = 0; j < (int)(k / sizeof *ev); j++) {
                 if (inputs[i].power && ev[j].type == EV_KEY && ev[j].code == KEY_POWER && ev[j].value == 1) woke = "power key";
+                if (!woke && inputs[i].power && ev[j].type == EV_KEY && ev[j].code == KEY_WAKEUP && ev[j].value == 1) woke = WAKE_KEY;
                 if (inputs[i].cover && ev[j].type == EV_SW && ev[j].code == SW_LID && ev[j].value == 0) woke = "cover";
             }
     return woke;
@@ -972,13 +986,14 @@ static const char *drain_inputs(void)
 /* an event may follow the resume by a driver's debounce time */
 static const char *input_wake(void)
 {
-    const char *woke = drain_inputs();
-    if (woke) return woke;
+    const char *woke = drain_inputs(), *late;
+    if (woke && woke != WAKE_KEY) return woke;
     struct pollfd pf[MAXDEV];
     int n = 0;
     for (int i = 0; i < ninputs; i++) if (inputs[i].power || inputs[i].cover) pf[n++] = (struct pollfd){ inputs[i].fd, POLLIN, 0 };
     if (n) poll(pf, n, 300);
-    return drain_inputs();
+    late = drain_inputs();
+    return late ? late : woke;
 }
 
 /* is there any way to know the user's wakeup? Without one a sleep would never end */
@@ -1094,6 +1109,9 @@ static void do_sleep(const char *why, int hib)
         int user = -1;
         for (int i = 0; i < hw.nwake; i++) if (c1[i] != c0[i]) { user = i; break; }
         const char *woke = user >= 0 ? hw.wake[user] : by_input ? input_wake() : NULL;
+        /* our own alarm, or no suspend at all: the wake-up key says nothing then */
+        if (woke == WAKE_KEY && (r < 0 || (alarm_at && time(NULL) >= alarm_at - 2) || (hib_at && time(NULL) >= hib_at - 2)))
+            woke = NULL;
         if (woke) { stamp(); fprintf(stderr, "woken by %s\n", woke); break; }
         /* where a sleep may begin with a charger online, one being online says nothing */
         if (!hw.on_charger && usb_online()) { stamp(); fprintf(stderr, "woken, USB connected\n"); break; }
@@ -1344,10 +1362,10 @@ int main(int argc, char **argv)
                     int power = inputs[i].power && ev[j].type == EV_KEY && ev[j].code == KEY_POWER && ev[j].value == 1;
                     int closed = inputs[i].cover && ev[j].type == EV_SW && ev[j].code == SW_LID && ev[j].value == 1;
                     if (now_ms() - awake_since > GRACE_MS && ((power && cf.power_key) || (closed && cf.cover)))
-                        go = power ? "power key" : "cover";
+                        go = sleeps_itself() ? power ? "power key" : "cover" : NULL;
                 }
         }
-        if (!go && cf.idle_min > 0 && now_ms() - last_input > (int64_t)cf.idle_min * MINUTE * 1000) {
+        if (!go && cf.idle_min > 0 && sleeps_itself() && now_ms() - last_input > (int64_t)cf.idle_min * MINUTE * 1000) {
             /* /run/glassine-no-sleep: a root job that must finish (glassine-setup-apply holds it) */
             const char *no = usb_online() ? "USB connected" : audio_playing() ? "audio playing" :
                              access(rp("/run/glassine-no-sleep"), F_OK) == 0 ? "/run/glassine-no-sleep" : NULL;

@@ -7,8 +7,8 @@
 pkgname=glassine-circles
 pkgver=0_git20270101
 # GlassineOS/circles main
-_commit=20fc88eb4e3ea764602b2c06275a97ab8de72c95
-pkgrel=0
+_commit=3216645f82225fec5580daf24f229652c5e229e4
+pkgrel=1
 pkgdesc="Link people's devices on the local network and send each other doodles"
 url="https://github.com/GlassineOS/circles"
 arch="aarch64 armv7 x86_64"
@@ -56,5 +56,5 @@ package() {
 }
 
 sha512sums="
-dbc427273e41273182c6826c4c18ad5c4c8c953bfd8a28b7150e83e6669beb68178b53a0172736ea8b6b87bd63960a5c297c62f5e895a2301d701711f6b3fb11  circles-20fc88eb4e3ea764602b2c06275a97ab8de72c95.tar.gz
+fa0aeb274217032d484be0d2bc103033ae4ef04bb3a5dde262ba240b688928e4be36424a29b17662b45c2fad9a888ca24365f0138d270165f451ca54ec116a23  circles-3216645f82225fec5580daf24f229652c5e229e4.tar.gz
 "

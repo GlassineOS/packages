@@ -58,8 +58,9 @@ Sleep and wake:
   the names is there, it is the person's when the input devices delivered a `KEY_POWER`
   press or `SW_LID` = 0 (waited for up to 300 ms after the resume). A charger is seen by
   its `online` file either way.
-- **R16** The press that ends a suspend may arrive as `KEY_WAKEUP` (ACPI's power button):
-  in a sleep it counts as the power key. Awake it means nothing.
+- **R16** ACPI's power button sends `KEY_WAKEUP` after every resume, whatever woke the
+  machine. It ends a sleep, unless the service's own alarm was due or the suspend was
+  refused. Awake it means nothing.
 - **R17** With `sleep_needs_battery=1` and no battery in the machine, the power key, the
   cover and idle don't sleep it; `SIGUSR1` and `SIGUSR2` do.
 - **R5** With neither named interrupts nor an input device for the power key or cover,

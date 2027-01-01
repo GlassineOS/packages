@@ -962,8 +962,12 @@ static void scan_inputs(void)
     if (dir) closedir(dir);
 }
 
+/* ACPI's power button says KEY_WAKEUP after every resume, whatever woke the machine, and
+ * after an attempt that was given up */
+static const char WAKE_KEY[] = "a wake-up key";
+
 /* read away what the inputs have queued; during a sleep this says what woke us: a power
- * key press or the cover opening */
+ * key press or the cover opening, else WAKE_KEY: somebody, or an alarm */
 static const char *drain_inputs(void)
 {
     const char *woke = NULL;
@@ -972,9 +976,8 @@ static const char *drain_inputs(void)
     for (int i = 0; i < ninputs; i++)
         while ((k = read(inputs[i].fd, ev, sizeof ev)) > 0)
             for (int j = 0; j < (int)(k / sizeof *ev); j++) {
-                if (inputs[i].power && ev[j].type == EV_KEY &&
-                    /* ACPI's button says KEY_WAKEUP for the press that ended a suspend */
-                    (ev[j].code == KEY_POWER || ev[j].code == KEY_WAKEUP) && ev[j].value == 1) woke = "power key";
+                if (inputs[i].power && ev[j].type == EV_KEY && ev[j].code == KEY_POWER && ev[j].value == 1) woke = "power key";
+                if (!woke && inputs[i].power && ev[j].type == EV_KEY && ev[j].code == KEY_WAKEUP && ev[j].value == 1) woke = WAKE_KEY;
                 if (inputs[i].cover && ev[j].type == EV_SW && ev[j].code == SW_LID && ev[j].value == 0) woke = "cover";
             }
     return woke;
@@ -983,13 +986,14 @@ static const char *drain_inputs(void)
 /* an event may follow the resume by a driver's debounce time */
 static const char *input_wake(void)
 {
-    const char *woke = drain_inputs();
-    if (woke) return woke;
+    const char *woke = drain_inputs(), *late;
+    if (woke && woke != WAKE_KEY) return woke;
     struct pollfd pf[MAXDEV];
     int n = 0;
     for (int i = 0; i < ninputs; i++) if (inputs[i].power || inputs[i].cover) pf[n++] = (struct pollfd){ inputs[i].fd, POLLIN, 0 };
     if (n) poll(pf, n, 300);
-    return drain_inputs();
+    late = drain_inputs();
+    return late ? late : woke;
 }
 
 /* is there any way to know the user's wakeup? Without one a sleep would never end */
@@ -1105,6 +1109,9 @@ static void do_sleep(const char *why, int hib)
         int user = -1;
         for (int i = 0; i < hw.nwake; i++) if (c1[i] != c0[i]) { user = i; break; }
         const char *woke = user >= 0 ? hw.wake[user] : by_input ? input_wake() : NULL;
+        /* our own alarm, or no suspend at all: the wake-up key says nothing then */
+        if (woke == WAKE_KEY && (r < 0 || (alarm_at && time(NULL) >= alarm_at - 2) || (hib_at && time(NULL) >= hib_at - 2)))
+            woke = NULL;
         if (woke) { stamp(); fprintf(stderr, "woken by %s\n", woke); break; }
         /* where a sleep may begin with a charger online, one being online says nothing */
         if (!hw.on_charger && usb_online()) { stamp(); fprintf(stderr, "woken, USB connected\n"); break; }

@@ -191,7 +191,23 @@ exec 7<>"$R/dev/input/event20"
 start 'idle_sleep_min=0\n'
 ev 0 1 143 1; ev 0 1 143 0; sleep 1; ! logged 'sleep (' || fail "a wake-up key sleeps"
 power; until_ 3 logged 'sleep (power key)'; asleep; sleep 1
-ev 0 1 143 1; ev 0 1 143 0; awake 1; logged 'woken by power key' || fail "not woken"
+ev 0 1 143 1; ev 0 1 143 0; awake 1; logged 'woken by a wake-up key' || fail "not woken"
+
+# ACPI sends it after every resume: an alarm of our own (due all the time here, and put
+# off on the charger) and a refused suspend are nobody's press
+CASE="a wake-up key after an alarm"
+reader; put $usb 1; echo sleep_on_charger=1 > "$T/hw"
+printf '#!/bin/sh\nexit 0\n' > "$R/usr/sbin/glassine-hibernate"; chmod +x "$R/usr/sbin/glassine-hibernate"
+start 'idle_sleep_min=0\nhibernate_after_min=1\n'
+power; asleep; sleep 1; ev 0 1 143 1; ev 0 1 143 0; sleep 3; ! logged 'woken' || fail "an alarm wakes"
+power; awake 1; logged 'woken by power key' || fail "not woken"
+
+CASE="a wake-up key after a refused suspend"
+reader; rm "$R/sys/power/state"; mkdir "$R/sys/power/state"; start 'idle_sleep_min=0\n'
+power; until_ 8 logged 'suspend refused (1)'
+ev 0 1 143 1; ev 0 1 143 0; sleep 3; ! logged 'woken' || fail "a refused suspend wakes"
+rmdir "$R/sys/power/state"; : > "$R/sys/power/state"
+power; awake 1 12; logged 'woken by power key' || fail "not woken"
 
 CASE="no battery"
 reader; rm -r "$R/sys/class/power_supply/rn5t618-battery"; echo sleep_needs_battery=1 > "$T/hw"

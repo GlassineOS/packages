@@ -91,6 +91,8 @@ stop() {
 
 if [ -n "${SCALE:-}" ]; then
 	. /test/damage.sh
+elif [ -n "${ONCE:-}" ]; then
+	. /test/once.sh
 else
 	. /test/cases.sh
 	sh /test/report.sh /out | tee /out/report.txt

@@ -11,7 +11,7 @@
 # -march=native, is the build machine's, and would crash on a device.
 pkgname=koreader
 pkgver=2026.07.2
-pkgrel=10
+pkgrel=11
 pkgdesc="An ebook reader application supporting PDF, DjVu, EPUB, FB2 and many more formats"
 arch="aarch64 armv7 x86_64"
 url="https://github.com/koreader/koreader/"
@@ -49,6 +49,7 @@ makedepends="
 	ninja-build
 	perl
 	pkgconf
+	sdl3-dev
 	wayland-dev
 	wayland-protocols
 	wget
@@ -68,6 +69,8 @@ source="
 	eink-screen.patch
 	refresh-hints.patch
 	grey8.patch
+	one-copy.c
+	one-copy.patch
 	"
 subpackages="$pkgname-doc"
 builddir="$srcdir"/$pkgname-v$pkgver
@@ -108,6 +111,8 @@ build() {
 	${CC:-gcc} $_cpu -O3 -Wall -Wextra -shared -fPIC -I. -I"$srcdir" -o libkoreader-wayland-pixels.so \
 		"$srcdir"/wayland-pixels.c glassine-ink-v1-protocol.c \
 		viewporter-protocol.c fractional-scale-v1-protocol.c -lwayland-client
+	# shellcheck disable=SC2086 # several options
+	${CC:-gcc} $_cpu -O2 -Wall -Wextra -shared -fPIC -o libkoreader-one-copy.so "$srcdir"/one-copy.c
 }
 
 check() {
@@ -123,6 +128,7 @@ package() {
 	cp -RL "$builddir"/koreader-emulator-*/koreader "$pkgdir"/usr/lib/koreader
 
 	install -m755 "$builddir"/libkoreader-wayland-pixels.so "$pkgdir"/usr/lib/koreader/libs/
+	install -m755 "$builddir"/libkoreader-one-copy.so "$pkgdir"/usr/lib/koreader/libs/
 
 	# bin link
 	mkdir -p "$pkgdir"/usr/bin
@@ -162,4 +168,6 @@ bc7d4877375725fb71338cf06892a233d50c32478a599232c72335a728d423e611da74c1943ac6b9
 19c7626660df172f43ce49fde51097d97772717ce753d061047f62718509ea10556859c2d5b81d7b48ef8fa2d3e66693cb0c0a7e51ed5cf2a05ae8326262c4ad  eink-screen.patch
 5ed381b67c65936a5e5acda7817d2ceb85a06f4826d757e42bddf2d31908f31ac050b08b0e32523bef827c37d5ef04826143a1642cf2e7e15afadc6294cc3f15  refresh-hints.patch
 5e8cb050cb60c676cf14277695707f8a112ff76ad930fe85d828b5f2865f3b326c8df4d1c6028a72103e1fb657c1109746af72a52b0817aae4657afd2133dca6  grey8.patch
+291e012d6e0ccd3cd6fd298418b731baed1bff78139589fb0353b76a6474b3d67247a99728d98d3b620f4c3f39cfd700f8ae72f4ac436801ec95cf069e50bfa7  one-copy.c
+81dd7f9300aa5e32d01b3734e36da7b808ce0db0b5317dc085aee4745e693f0175ade18f01fcc45b3539b5faa53da5290dd767b4423b11fcbdead5ef091855c5  one-copy.patch
 "

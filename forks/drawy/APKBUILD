@@ -1,0 +1,65 @@
+# Contributor: team/kde <bribbers@disroot.org>
+# Maintainer: Moritz Meißelbach <moritz@glassine.org>
+# Drawy Ink (org.glassine.DrawyInk), KDE's whiteboard for a pen and an e-ink screen: GlassineOS/drawy, branch
+# glassine/1.1.0 (Drawy 1.1.0 with our changes, see its GLASSINE.md), built with Alpine's
+# recipe (community/drawy in edge; v3.24 has none) under Alpine's name.
+# Not published for x86_64 (arches/x86_64 doesn't list it).
+pkgname=drawy
+pkgver=1.1.0
+_commit=134ff3b01363b70ab1b5097241adcc464675b936
+pkgrel=1
+pkgdesc="Drawy Ink, KDE's whiteboard with pen ink on e-ink screens"
+url="https://github.com/GlassineOS/drawy"
+arch="aarch64 x86_64"
+license="BSD-2-Clause AND BSD-3-Clause AND GPL-2.0-or-later AND GPL-3.0-or-later AND LGPL-2.0-or-later AND MIT"
+makedepends="
+	extra-cmake-modules
+	kconfig-dev
+	kconfigwidgets-dev
+	kcoreaddons-dev
+	kcrash-dev
+	kdoctools-dev
+	ki18n-dev
+	kiconthemes-dev
+	kuserfeedback-dev
+	kwidgetsaddons-dev
+	kxmlgui-dev
+	qt6-qtbase-dev
+	qt6-qttools-dev
+	samurai
+	syntax-highlighting-dev
+	wayland-dev
+	"
+checkdepends="font-dejavu"
+subpackages="
+	$pkgname-doc
+	$pkgname-lang
+	"
+source="drawy-$_commit.tar.gz::https://github.com/GlassineOS/drawy/archive/$_commit.tar.gz"
+builddir="$srcdir/drawy-$_commit"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_TESTING=OFF
+	cmake --build build
+}
+
+check() {
+	# a build of its own: with the tests on, the libraries export more
+	cmake -B build-check -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DBUILD_TESTING=ON
+	cmake --build build-check
+	QT_QPA_PLATFORM=offscreen ctest --test-dir build-check --output-on-failure
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+d84152e988665beea8f377d12b251c85810e522dd7f1a265883a2e7270bd9e226680cb81ce2feb2e4a2a6ac141b3420e34390911f34e43c2c10403f350c50457  drawy-134ff3b01363b70ab1b5097241adcc464675b936.tar.gz
+"
